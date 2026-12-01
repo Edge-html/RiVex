@@ -337,32 +337,53 @@ export function RiverMap({
 
     const group = L.layerGroup();
 
+    // Intermediate river-bend waypoints so polylines follow the river channel
+    const RIVER_WAYPOINTS: Record<string, [number, number][]> = {
+      "T6-T5": [[6.4505, 124.9802]],
+      "T5-T4": [[6.4626, 124.9718], [6.4682, 124.9665]],
+      "T4-T3": [[6.4692, 124.9562]],
+      "T3-T2": [[6.4698, 124.9385], [6.4718, 124.9285]],
+      "T2-T1": [[6.4815, 124.9015], [6.4885, 124.8855]],
+      "K6-K5": [[6.2016, 124.8555]],
+      "K5-K4": [[6.2041, 124.8557]],
+      "K4-K3": [[6.2059, 124.8535]],
+      "K3-K2": [[6.2069, 124.8491]],
+      "K2-K1": [[6.2128, 124.8415], [6.2175, 124.8342]],
+    };
+
     for (const [start, end] of segments) {
       const startPoint: [number, number] = [start.latitude!, start.longitude!];
       const endPoint: [number, number] = [end.latitude!, end.longitude!];
+      const waypoints = RIVER_WAYPOINTS[`${start.id}-${end.id}`] ?? [];
+      const path: [number, number][] = [startPoint, ...waypoints, endPoint];
 
-      L.polyline([startPoint, endPoint], {
+      L.polyline(path, {
         color: "#ffffff",
         weight: mini ? 5 : 6,
         opacity: 0.62,
         lineCap: "round",
+        lineJoin: "round",
         interactive: false,
       }).addTo(group);
 
-      L.polyline([startPoint, endPoint], {
+      L.polyline(path, {
         color: "#2E78AE",
         weight: mini ? 2 : 2.6,
         opacity: 0.9,
         lineCap: "round",
+        lineJoin: "round",
         interactive: false,
       }).addTo(group);
 
       if (showFlowArrows) {
+        const midIdx = Math.floor(path.length / 2);
+        const p1 = path[midIdx - 1];
+        const p2 = path[midIdx];
         const midpoint: [number, number] = [
-          (startPoint[0] + endPoint[0]) / 2,
-          (startPoint[1] + endPoint[1]) / 2,
+          (p1[0] + p2[0]) / 2,
+          (p1[1] + p2[1]) / 2,
         ];
-        const angle = bearing(startPoint, endPoint) - 90;
+        const angle = bearing(p1, p2) - 90;
         const icon = L.divIcon({
           className: "rv-flow-arrow",
           html: `<span style="transform: rotate(${angle}deg)">➤</span>`,
