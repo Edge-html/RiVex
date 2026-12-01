@@ -21,7 +21,7 @@ export function usePageAnalytics(): void {
 
   useEffect(() => {
     const title = PAGE_TITLES[location.pathname] ?? "RiVex";
-    document.title = `${title} — RiVex`;
+    document.title = "RiVex";
     trackPageView(`${location.pathname}${location.search}`, title);
   }, [location.pathname, location.search]);
 }
