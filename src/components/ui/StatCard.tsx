@@ -41,14 +41,6 @@ export function StatCard({
         <p className="text-[10.5px] font-semibold uppercase leading-[1.35] tracking-[0.09em] text-slate-500">
           {label}
         </p>
-        <span
-          className={classNames(
-            "grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 transition-transform duration-200 group-hover:-translate-y-0.5",
-            colors.icon,
-          )}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
       </div>
       <div className="mt-2 flex items-baseline gap-1">
         <span className="font-display text-[26px] font-semibold leading-none tracking-[-0.04em] text-ink">

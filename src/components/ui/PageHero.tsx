@@ -48,12 +48,9 @@ export function PageHero({
           compact ? "py-5 sm:py-6" : "py-7 sm:py-8 lg:py-9",
         )}
       >
-        <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-brand-600">
-          <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 ring-1 ring-brand-100">
-            <MapPin className="h-2.5 w-2.5" />
-          </span>
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-brand-600">
           {eyebrow}
-        </div>
+        </p>
         <div className="max-w-2xl">
           <h1
             className={classNames(
