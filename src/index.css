@@ -1,0 +1,475 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-display: "Sora", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f2f9ff;
+  --color-brand-100: #e3f3fd;
+  --color-brand-200: #c1e6f9;
+  --color-brand-300: #8fd1f0;
+  --color-brand-400: #50a7d6;
+  --color-brand-500: #2e78ae;
+  --color-brand-600: #256490;
+  --color-brand-700: #1f5378;
+  --color-brand-800: #17466a;
+  --color-brand-900: #103650;
+  --color-brand-950: #0a263b;
+
+  --color-surface: #f2f9fd;
+  --color-ink: #123047;
+
+  --shadow-card: 0 1px 2px rgba(16, 54, 80, 0.04), 0 16px 40px -24px rgba(16, 54, 80, 0.25);
+  --shadow-float: 0 20px 50px -20px rgba(10, 38, 59, 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: var(--color-surface);
+    color: #3b5366;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-500);
+    color: white;
+  }
+
+  button,
+  select,
+  input {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+  }
+
+  .card-pad {
+    @apply p-4 sm:p-5;
+  }
+
+  .card-title {
+    @apply font-display text-[15px] font-semibold tracking-tight text-ink;
+  }
+
+  .eyebrow {
+    @apply text-[10.5px] font-semibold uppercase tracking-[0.16em] text-brand-500;
+  }
+
+  .select-input {
+    @apply h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white bg-[length:16px] bg-[right_0.65rem_center] bg-no-repeat pl-3 pr-8 text-[13px] font-medium text-slate-700 shadow-sm transition-colors hover:border-brand-300 focus:border-brand-500 focus:outline-none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:translate-y-px;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-brand-300 hover:text-brand-600;
+  }
+
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 border border-brand-100 bg-brand-50 text-brand-700 hover:bg-brand-100;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 text-slate-600 hover:bg-slate-100 hover:text-brand-700;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left text-[12.5px];
+  }
+
+  .data-table thead th {
+    @apply whitespace-nowrap border-b border-slate-200 bg-slate-50/80 px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500;
+  }
+
+  .data-table tbody td {
+    @apply border-b border-slate-100 px-3 py-2.5 align-middle text-slate-600;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-brand-50/40;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .link-quiet {
+    @apply inline-flex items-center gap-1 font-semibold text-brand-600 transition-colors hover:text-brand-800;
+  }
+
+  .filter-label {
+    @apply mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500;
+  }
+
+  .stat-card {
+    @apply relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card;
+  }
+
+  .section-heading {
+    @apply font-display text-[17px] font-semibold tracking-tight text-ink;
+  }
+
+  .hint {
+    @apply text-[11.5px] leading-relaxed text-slate-500;
+  }
+}
+
+/* ---------------- Layout / motion ---------------- */
+
+.app-content {
+  animation: page-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes marker-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #edf4f8 25%, #f7fbfd 50%, #edf4f8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------------- Leaflet ---------------- */
+
+.leaflet-container {
+  z-index: 0;
+  background: #e8f2f5;
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.rivex-map .leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 8px 24px -8px rgba(10, 38, 59, 0.35);
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.rivex-map .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  line-height: 30px;
+  color: #17466a;
+  border-bottom-color: #e5eef3 !important;
+}
+
+.rivex-map .leaflet-control-zoom a:hover {
+  background: #f2f9ff;
+  color: #2e78ae;
+}
+
+.rivex-map .leaflet-bar a:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.rivex-map .leaflet-bar a:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+.rivex-map .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-radius: 8px 0 0 0;
+  padding: 2px 7px;
+  font-size: 9px;
+  color: #6b7f8f;
+  backdrop-filter: blur(4px);
+}
+
+.rivex-map .leaflet-control-attribution a {
+  color: #2e78ae;
+}
+
+.rv-map-network {
+  background:
+    radial-gradient(circle at 28% 32%, rgba(46, 120, 174, 0.09), transparent 38%),
+    radial-gradient(circle at 72% 68%, rgba(22, 163, 74, 0.07), transparent 40%),
+    linear-gradient(145deg, #f6fcff 0%, #e9f4f9 48%, #e2f0f6 100%);
+}
+
+.rv-map-network::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(46, 120, 174, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46, 120, 174, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at center, black, transparent 88%);
+}
+
+.rv-station-marker {
+  background: transparent;
+  border: 0;
+}
+
+.rv-marker-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rv-marker-label {
+  position: absolute;
+  top: -19px;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.94);
+  padding: 1px 6px;
+  box-shadow: 0 2px 8px rgba(10, 38, 59, 0.16);
+  color: #17466a;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(4px);
+}
+
+.rv-marker-label .rv-label-value {
+  margin-left: 3px;
+  color: #64758b;
+  font-weight: 600;
+}
+
+.rv-marker-dot {
+  position: relative;
+  width: var(--marker-size, 15px);
+  height: var(--marker-size, 15px);
+  border-radius: 999px;
+  border: 2.5px solid #ffffff;
+  background: var(--marker-color, #2e78ae);
+  box-shadow:
+    0 0 0 1px rgba(15, 43, 64, 0.22),
+    0 4px 12px rgba(10, 38, 59, 0.3);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.rv-marker-shell:hover .rv-marker-dot {
+  transform: scale(1.18);
+}
+
+.rv-marker-shell.is-selected .rv-marker-dot {
+  --marker-size: 20px;
+  box-shadow:
+    0 0 0 4px rgba(46, 120, 174, 0.25),
+    0 0 0 1px rgba(15, 43, 64, 0.25),
+    0 6px 16px rgba(10, 38, 59, 0.35);
+}
+
+.rv-marker-shell.is-selected .rv-marker-dot::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+  border: 2px solid var(--marker-color, #2e78ae);
+  animation: marker-pulse 2s ease-out infinite;
+}
+
+.rv-marker-shell.is-muted {
+  opacity: 0.4;
+}
+
+.rv-flow-arrow {
+  background: transparent;
+  border: 0;
+}
+
+.rv-flow-arrow span {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 999px;
+  background: #2e78ae;
+  color: #fff;
+  font-size: 9px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(10, 38, 59, 0.28);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+}
+
+.rv-map-badge {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 8px;
+  background: rgba(15, 51, 80, 0.82);
+  padding: 5px 9px;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  backdrop-filter: blur(6px);
+}
+
+/* ---------------- Recharts ---------------- */
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 10.5px;
+  fill: #708699;
+}
+
+.recharts-cartesian-grid line {
+  stroke: #e7eff4;
+}
+
+.recharts-tooltip-cursor {
+  fill: rgba(46, 120, 174, 0.06);
+}
+
+.recharts-default-tooltip {
+  border-radius: 10px !important;
+}
+
+.recharts-surface:focus {
+  outline: none;
+}
+
+/* ---------------- Misc ---------------- */
+
+.river-gradient {
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(80, 167, 214, 0.18), transparent 55%),
+    linear-gradient(150deg, #0d3350 0%, #17466a 55%, #1f5378 100%);
+}
+
+.sidebar-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  opacity: 0.035;
+}
+
+.hero-mask {
+  mask-image: linear-gradient(to right, transparent 0%, black 30%);
+}
+
+.hero-mask-mobile {
+  mask-image: linear-gradient(to bottom, transparent 0%, black 25%);
+}
+
+@media (max-width: 1023px) {
+  .hero-mask {
+    mask-image: linear-gradient(to bottom, transparent 0%, black 20%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c6d8e3;
+  border-radius: 999px;
+  border: 2px solid #f2f9fd;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a9c2d2;
+}
