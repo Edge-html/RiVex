@@ -1,10 +1,11 @@
 import type { AnnualRecord } from "./types";
+import { loadImportedRecords } from "../lib/importData";
 
 /**
  * Recorded TSS concentrations (mg/L) from the study's precomputed dataset.
  * Missing river-years are intentionally absent — they are never replaced with zero.
  */
-export const TSS_RECORDS: AnnualRecord[] = [
+const BASE_TSS_RECORDS: AnnualRecord[] = [
   {
     river: "Taplan",
     year: 2021,
@@ -189,4 +190,28 @@ export const TSS_RECORDS: AnnualRecord[] = [
   },
 ];
 
-export const YEARS = [2021, 2022, 2023, 2024, 2025] as const;
+function buildMergedRecords(): AnnualRecord[] {
+  const imported = loadImportedRecords();
+  if (imported.length === 0) return BASE_TSS_RECORDS;
+
+  const map = new Map<string, AnnualRecord>();
+  for (const rec of BASE_TSS_RECORDS) {
+    map.set(`${rec.river}-${rec.year}`, rec);
+  }
+  for (const rec of imported) {
+    const key = `${rec.river}-${rec.year}`;
+    const prev = map.get(key);
+    map.set(key, {
+      ...rec,
+      values: { ...(prev?.values ?? {}), ...rec.values },
+    });
+  }
+  return Array.from(map.values());
+}
+
+export const TSS_RECORDS: AnnualRecord[] = buildMergedRecords();
+
+const BASE_YEARS = [2021, 2022, 2023, 2024, 2025];
+export const YEARS: number[] = Array.from(
+  new Set([...BASE_YEARS, ...TSS_RECORDS.map((r) => r.year)])
+).sort((a, b) => a - b);

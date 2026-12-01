@@ -9,11 +9,13 @@ import {
   Menu,
   Search,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SearchBox } from "./SearchBox";
 import { LogoMark } from "../ui/Logo";
+import { ImportDataModal } from "../ui/ImportDataModal";
 import { DATA_NOTES } from "../../data";
 import { firebaseConfig } from "../../lib/firebase";
 import { useOutsideClick } from "../../hooks/useOutsideClick";
@@ -160,6 +162,7 @@ interface HeaderProps {
 }
 
 export function Header({ onOpenSidebar }: HeaderProps) {
+  const [importOpen, setImportOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
 
   useEffect(() => {
@@ -237,10 +240,22 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             <CircleHelp className="h-4 w-4" />
           </NavLink>
 
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
+            aria-label="Import data"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Import Data</span>
+          </button>
+
           <NotificationMenu />
           <ProfileMenu />
         </div>
       </div>
+
+      <ImportDataModal open={importOpen} onClose={() => setImportOpen(false)} />
 
       {mobileSearch && (
         <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
