@@ -511,9 +511,25 @@ export const TAPLAN_CONNECTIONS: [string, string][] = [
   ["T2", "T1"],
 ];
 
+export const KEMATU_CONNECTIONS: [string, string][] = [
+  ["K6", "K5"],
+  ["K5", "K4"],
+  ["K4", "K3"],
+  ["K3", "K2"],
+  ["K2", "K1"],
+];
+
 export function getConnectionSegments(river: RiverFilter): [Station, Station][] {
-  if (river !== ALL_RIVERS && river !== "Taplan") return [];
-  return TAPLAN_CONNECTIONS.map(([from, to]) => {
+  const pairs: [string, string][] =
+    river === ALL_RIVERS
+      ? [...TAPLAN_CONNECTIONS, ...KEMATU_CONNECTIONS]
+      : river === "Taplan"
+        ? TAPLAN_CONNECTIONS
+        : river === "Kematu"
+          ? KEMATU_CONNECTIONS
+          : [];
+
+  return pairs.map(([from, to]) => {
     const start = getStation(from);
     const end = getStation(to);
     if (!start || !end) throw new Error(`Unknown connection station ${from}-${to}`);
