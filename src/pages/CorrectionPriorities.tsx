@@ -27,6 +27,7 @@ import {
   YAxis,
 } from "recharts";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { StatCard } from "../components/ui/StatCard";
 import { SelectField } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
@@ -41,6 +42,7 @@ import {
   SEVERITY_HEX,
   summarize,
   TSS_GUIDELINE,
+  YEARS,
   type RiverFilter,
 } from "../data";
 import {
@@ -79,9 +81,7 @@ export function CorrectionPriorities() {
       ? riverParam
       : "Taplan";
   const initialYear =
-    Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025
-      ? yearParam
-      : 2023;
+    Number.isFinite(yearParam) && YEARS.includes(yearParam) ? yearParam : 2023;
 
   const [river, setRiver] = useState<RiverFilter>(initialRiver);
   const [year, setYear] = useState(initialYear);
@@ -94,7 +94,7 @@ export function CorrectionPriorities() {
     } else if (riverParam === "All Rivers") {
       setRiver(ALL_RIVERS);
     }
-    if (Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025) {
+    if (Number.isFinite(yearParam) && YEARS.includes(yearParam)) {
       setYear(yearParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,7 +134,7 @@ export function CorrectionPriorities() {
     setSearchParams({ river, year: value });
   };
 
-  const yearOptions = [2021, 2022, 2023, 2024, 2025].map((value) => ({
+  const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
     disabled: !getAvailableYears(river).includes(value),
@@ -192,23 +192,15 @@ export function CorrectionPriorities() {
         noncompliant.length;
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         compact
         eyebrow="Relative violation ranking"
         title="Correction Priorities"
         description="Identify which monitoring stations carry the highest relative guideline violations. Rankings use normalized violations so stations can be compared on one consistent, dimensionless scale."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <Target className="h-3 w-3" /> Ranked by normalized violation
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <ShieldAlert className="h-3 w-3 text-rose-500" /> Initial severity — not the optimized allocation
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="card card-pad">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
@@ -679,6 +671,7 @@ export function CorrectionPriorities() {
           <TrendingDown className="h-3.5 w-3.5" /> Open correction simulator
         </Link>
       </section>
+      </PageBody>
     </div>
   );
 }

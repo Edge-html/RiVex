@@ -15,6 +15,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { SelectField, SegmentedControl } from "../components/ui/SelectField";
 import { Toggle } from "../components/ui/Toggle";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
@@ -33,6 +34,7 @@ import {
   RIVER_DETAILS,
   RIVERS,
   SEVERITY_HEX,
+  YEARS,
   type RiverFilter,
   type Severity,
 } from "../data";
@@ -96,7 +98,7 @@ export function RiverMapPage() {
     stationFromUrl ? stationFromUrl.river : isRiver(riverFromUrl) ? riverFromUrl : ALL_RIVERS,
   );
   const [year, setYear] = useState<number>(
-    Number.isFinite(yearFromUrl) && yearFromUrl >= 2021 && yearFromUrl <= 2025
+    Number.isFinite(yearFromUrl) && YEARS.includes(yearFromUrl)
       ? yearFromUrl
       : suggestedSearchYear(
           stationFromUrl
@@ -133,7 +135,7 @@ export function RiverMapPage() {
     } else if (isRiver(riverFromUrl)) {
       setRiver(riverFromUrl);
     }
-    if (Number.isFinite(yearFromUrl) && yearFromUrl >= 2021 && yearFromUrl <= 2025) {
+    if (Number.isFinite(yearFromUrl) && YEARS.includes(yearFromUrl)) {
       setYear(yearFromUrl);
     } else {
       setYear(suggestedSearchYear(nextRiver));
@@ -271,33 +273,22 @@ export function RiverMapPage() {
     trackEvent("export_map_data", { river, year, station_count: visibleStations.length });
   };
 
-  const yearOptions = [2021, 2022, 2023, 2024, 2025].map((value) => ({
+  const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
     disabled: !getAvailableYears(river).includes(value),
   }));
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         compact
         eyebrow="Graph-based spatial mapping"
         title="Interactive River Map"
         description="Explore Region XII's monitoring network, inspect normalized violations, and trace verified station connections. Marker color always reflects relative guideline severity."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <MapPin className="h-3 w-3" /> 18 stations · 3 rivers
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <Layers className="h-3 w-3 text-brand-500" /> Standard · satellite · graph
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-            <CheckCircle2 className="h-3 w-3" /> Taplan flow verified
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="card card-pad space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           <SelectField
@@ -640,6 +631,7 @@ export function RiverMapPage() {
           </div>
         </div>
       </Modal>
+      </PageBody>
     </div>
   );
 }

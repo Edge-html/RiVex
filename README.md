@@ -16,6 +16,8 @@ RiVex is a web-based decision support system built from the researchers' histori
 - **Correction Priorities** — stations ranked by normalized violation with a horizontal bar chart and direct map links.
 - **Correction Planning Simulator** — minimax water-filling scenarios at 0/25/50/75/100% hypothetical capacity, summary metrics, numerical and normalized result tables, side-by-side historical/simulated maps, saved scenarios, and CSV export.
 - **About RiVex** — research title, objectives, workflow, severity classification, data notes, limitations, and acknowledgments.
+- **Admin console** — role-gated workspace for importing TSS records, adding or editing river reference coordinates (including new rivers), and managing normal-user accounts.
+- **Role-based access** — public viewers can browse the workspace; administrators unlock imports and river/account management.
 
 ### Data handling rules
 
@@ -35,6 +37,24 @@ RiVex is a web-based decision support system built from the researchers' histori
 - lucide-react
 - Firebase Analytics
 - Vercel-ready SPA configuration
+
+## Accounts and admin console
+
+This build ships with local demo accounts. Open `/login`, choose an account, and sign in:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Administrator | `admin@rivex.local` | `RiVexAdmin2026!` |
+| Normal user | `viewer@rivex.local` | `RiVexViewer2026!` |
+
+Administrators can open `/admin` to:
+
+- Import TSS measurements from CSV or JSON (`river, year, station, tss`).
+- Add a new river with a name, municipality, description, latitude, and longitude.
+- Edit the reference coordinates of the built-in Kematu, Taplan, and Silway rivers.
+- Create and remove normal-user accounts.
+
+Accounts, imports, river locations, and saved simulator scenarios are stored in the browser (`localStorage`). This is a self-contained demonstration of role separation, not a production identity system. Before real deployment, replace it with Firebase Authentication and database security rules, and keep the admin role server-verified.
 
 ## Local Development
 
@@ -89,8 +109,8 @@ src/
     parameters.ts   parameter catalog and guidelines
     index.ts        derived observations, summaries, optimization
   hooks/            analytics, outside click
-  lib/              Firebase, formatting, CSV export
-  pages/            seven application pages + 404
+  lib/              Firebase, auth, river registry, import parsing, formatting
+  pages/            seven application pages, admin console, login, 404
 ```
 
 ## Research

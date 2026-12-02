@@ -40,10 +40,8 @@ export function AppShell() {
       <div className="flex min-h-screen flex-col lg:pl-[264px]">
         <Header onOpenSidebar={() => setSidebarOpen(true)} />
 
-        <main className="flex-1">
-          <div className="app-content mx-auto w-full max-w-[1500px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
-            <Outlet />
-          </div>
+        <main className="app-content flex-1">
+          <Outlet />
         </main>
 
         <footer className="mt-2 border-t border-slate-200/80 bg-white/60">

@@ -1,8 +1,9 @@
 import { NavLink } from "react-router-dom";
-import { X } from "lucide-react";
+import { ShieldCheck, X } from "lucide-react";
 import { Logo } from "../ui/Logo";
 import { RESEARCH_NAV, WORKSPACE_NAV, type NavItem } from "./navItems";
 import { classNames } from "../../lib/format";
+import { useAuth } from "../../lib/auth";
 
 function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const Icon = item.icon;
@@ -51,6 +52,15 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
+  const { isAdmin } = useAuth();
+  const adminItem: NavItem = {
+    to: "/admin",
+    label: "Admin console",
+    shortLabel: "Admin",
+    icon: ShieldCheck,
+    description: "Import data and manage river locations",
+  };
+
   return (
     <>
       <div
@@ -82,54 +92,23 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav className="relative z-10 no-scrollbar flex-1 overflow-y-auto px-3 py-5">
-          <p className="mb-2 px-3 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-brand-200/45">
-            Decision workspace
-          </p>
+        <nav className="relative z-10 no-scrollbar flex-1 overflow-y-auto px-3 py-4">
           <div className="space-y-0.5">
             {WORKSPACE_NAV.map((item) => (
               <SidebarLink key={item.to} item={item} onNavigate={onClose} />
             ))}
           </div>
 
-          <p className="mb-2 mt-6 px-3 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-brand-200/45">
-            Research
-          </p>
-          <div className="space-y-0.5">
+          <div className="mt-4 space-y-0.5 border-t border-white/10 pt-4">
             {RESEARCH_NAV.map((item) => (
               <SidebarLink key={item.to} item={item} onNavigate={onClose} />
             ))}
+            {isAdmin && <SidebarLink item={adminItem} onNavigate={onClose} />}
           </div>
         </nav>
 
-        <div className="relative z-10 px-3 pb-4">
-          <div className="rounded-xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur">
-            <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-brand-200/60">
-                Study coverage
-              </p>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.15)]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="font-display text-[24px] font-semibold leading-none text-white">18</span>
-              <span className="text-[11px] text-brand-100/70">monitoring stations</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {["Kematu", "Taplan", "Silway"].map((river) => (
-                <span
-                  key={river}
-                  className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-brand-100/75"
-                >
-                  {river}
-                </span>
-              ))}
-              <span className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-brand-100/75">
-                2021–2025
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between px-1 text-[9px] text-brand-200/40">
+        <div className="relative z-10 px-4 pb-4">
+          <div className="flex items-center justify-between text-[9px] text-brand-200/40">
             <span>Region XII · Philippines</span>
             <span>v1.0</span>
           </div>

@@ -33,6 +33,7 @@ import {
   YAxis,
 } from "recharts";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { SelectField, SegmentedControl } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { SectionCard } from "../components/ui/SectionCard";
@@ -48,6 +49,7 @@ import {
   RIVER_DETAILS,
   SEVERITY_HEX,
   TSS_GUIDELINE,
+  YEARS,
   type OptimizationScenario,
   type RiverFilter,
 } from "../data";
@@ -162,7 +164,7 @@ export function Simulator() {
       setRiver(riverParam);
       setYear(suggestedYear(riverParam, Number.isFinite(yearParam) && yearParam >= 2021 ? yearParam : null));
     }
-    if (Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025) {
+    if (Number.isFinite(yearParam) && YEARS.includes(yearParam)) {
       setYear(yearParam);
     }
     if (
@@ -334,7 +336,7 @@ export function Simulator() {
     trackEvent("export_optimization", { river, year, capacity });
   };
 
-  const yearOptions = [2021, 2022, 2023, 2024, 2025].map((value) => ({
+  const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
     disabled: !getAvailableYears(river).includes(value),
@@ -343,26 +345,15 @@ export function Simulator() {
   const summary = scenario?.summary;
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         compact
         eyebrow="Minimax optimization · correction planning"
         title="Correction Planning Simulator"
         description="Explore how a limited hypothetical correction capacity is shared across stations to reduce the largest remaining normalized violation. Results are precomputed by the RiVex minimax allocation model."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <Calculator className="h-3 w-3" /> Water-filling allocation
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <Layers className="h-3 w-3 text-brand-500" /> Historical vs. simulated maps
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50/80 px-2.5 py-1 text-[10px] font-semibold text-amber-700">
-            <Info className="h-3 w-3" /> Hypothetical capacity — not funding or equipment
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="card card-pad space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SelectField
@@ -969,6 +960,7 @@ export function Simulator() {
           </section>
         </>
       )}
+      </PageBody>
     </div>
   );
 }

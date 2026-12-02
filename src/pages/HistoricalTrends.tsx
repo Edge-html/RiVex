@@ -29,6 +29,7 @@ import {
   Waves,
 } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { SelectField, SegmentedControl } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { SectionCard } from "../components/ui/SectionCard";
@@ -44,6 +45,7 @@ import {
   RIVERS,
   SEVERITY_HEX,
   STATIONS,
+  YEARS,
   type RiverFilter,
 } from "../data";
 import type { Observation, River } from "../data/types";
@@ -119,7 +121,11 @@ export function HistoricalTrends() {
   const [parameter, setParameter] = useState("tss");
   const [fromYear, setFromYear] = useState(2021);
   const [toYear, setToYear] = useState(
-    Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025 ? yearParam : 2025,
+    Number.isFinite(yearParam) && YEARS.includes(yearParam)
+      ? yearParam
+      : YEARS.includes(2025)
+        ? 2025
+        : YEARS[YEARS.length - 1],
   );
   const [chartMode, setChartMode] = useState<ChartMode>("recorded");
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -136,7 +142,7 @@ export function HistoricalTrends() {
       const next = STATIONS.find((entry) => entry.river === riverParam);
       if (next) setStationId(next.id);
     }
-    if (Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025) {
+    if (Number.isFinite(yearParam) && YEARS.includes(yearParam)) {
       setToYear(yearParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -322,23 +328,15 @@ export function HistoricalTrends() {
     .map((point) => point.year);
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         compact
         eyebrow="Historical monitoring · 2021–2025"
         title="Historical Trends"
         description="Analyze long-term water quality trends across rivers and stations. Compare recorded values against the adopted guideline and track normalized violations through time."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <LineChartIcon className="h-3 w-3" /> Trend lines skip missing years
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <FlaskConical className="h-3 w-3 text-brand-500" /> TSS · guideline 80 mg/L
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="card card-pad">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <SelectField label="River" icon={Waves} value={river} onChange={handleRiverChange} options={RIVER_OPTIONS} />
@@ -355,13 +353,13 @@ export function HistoricalTrends() {
             label="From year"
             value={String(fromYear)}
             onChange={handleFromChange}
-            options={[2021, 2022, 2023, 2024, 2025].map((year) => ({ value: String(year), label: String(year) }))}
+            options={YEARS.map((year) => ({ value: String(year), label: String(year) }))}
           />
           <SelectField
             label="To year"
             value={String(Math.max(fromYear, toYear))}
             onChange={handleToChange}
-            options={[2021, 2022, 2023, 2024, 2025].map((year) => ({
+            options={YEARS.map((year) => ({
               value: String(year),
               label: String(year),
               disabled: year < fromYear,
@@ -914,6 +912,7 @@ export function HistoricalTrends() {
           </p>
         </div>
       </section>
+      </PageBody>
     </div>
   );
 }

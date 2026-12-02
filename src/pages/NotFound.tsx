@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Compass, MapPin, Search } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 
 export function NotFound() {
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         eyebrow="Page not found · 404"
         title="This part of the river is unmapped"
@@ -23,6 +24,7 @@ export function NotFound() {
         </div>
       </PageHero>
 
+      <PageBody>
       <section className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-500 ring-1 ring-brand-100">
           <Compass className="h-6 w-6" />
@@ -33,6 +35,7 @@ export function NotFound() {
           monitoring station directory.
         </p>
       </section>
+      </PageBody>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   Waves,
 } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { StatCard } from "../components/ui/StatCard";
 import { SelectField } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
@@ -31,6 +32,7 @@ import {
   getStations,
   summarize,
   RIVERS,
+  YEARS,
   type RiverFilter,
 } from "../data";
 import { PARAMETERS } from "../data/parameters";
@@ -122,7 +124,7 @@ export function MonitoringStations() {
     } else if (riverParam && (RIVERS as string[]).includes(riverParam)) {
       setRiver(riverParam as RiverFilter);
     }
-    if (Number.isFinite(yearParam) && yearParam >= 2021 && yearParam <= 2025) {
+    if (Number.isFinite(yearParam) && YEARS.includes(yearParam)) {
       setYear(yearParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,7 +273,7 @@ export function MonitoringStations() {
     trackEvent("export_station_records", { river, year, rows: rows.length });
   };
 
-  const yearOptions = [2021, 2022, 2023, 2024, 2025].map((value) => ({
+  const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
     disabled: !getAvailableYears(river).includes(value),
@@ -281,26 +283,15 @@ export function MonitoringStations() {
   const verifiedCount = getStations(river).filter((station) => station.coordinatesVerified).length;
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         compact
         eyebrow="Station registry · Region XII"
         title="Monitoring Stations"
         description="Review station records, coordinate verification, and monitoring results. Every record is tied to a river, year, and precomputed TSS guideline analysis."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <MapPin className="h-3 w-3" /> {totalStations} stations
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-            <ShieldCheck className="h-3 w-3" /> {verifiedCount} verified coordinates
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50/80 px-2.5 py-1 text-[10px] font-semibold text-amber-700">
-            <CalendarDays className="h-3 w-3" /> {totalStations - verifiedCount} pending verification
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="Total monitoring stations"
@@ -611,6 +602,7 @@ export function MonitoringStations() {
           />
         )}
       </Modal>
+      </PageBody>
     </div>
   );
 }

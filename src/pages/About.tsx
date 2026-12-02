@@ -23,6 +23,7 @@ import {
   Waves,
 } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { SectionCard } from "../components/ui/SectionCard";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import {
@@ -89,7 +90,7 @@ const TONE_CLASSES: Record<string, string> = {
 
 export function About() {
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         eyebrow="Research documentation · Region XII, Philippines"
         title={
@@ -98,20 +99,9 @@ export function About() {
           </>
         }
         description="A river water quality mapping and decision support system built from historical monitoring records, graph-based station mapping, normalized guideline violations, and minimax correction planning."
-      >
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <Waves className="h-3 w-3" /> Kematu · Taplan · Silway
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <MapPin className="h-3 w-3 text-brand-500" /> 18 monitoring stations · 2021–2025
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-            <ShieldCheck className="h-3 w-3" /> Historical data only
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="card flex items-start gap-3 p-4">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
@@ -491,6 +481,7 @@ export function About() {
           <ShieldCheck className="h-3.5 w-3.5 text-brand-500" /> Read the data notes
         </Link>
       </section>
+      </PageBody>
     </div>
   );
 }

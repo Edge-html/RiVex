@@ -19,6 +19,7 @@ import {
   Waves,
 } from "lucide-react";
 import { PageHero } from "../components/ui/PageHero";
+import { PageBody } from "../components/ui/PageBody";
 import { StatCard } from "../components/ui/StatCard";
 import { SectionCard } from "../components/ui/SectionCard";
 import { SelectField } from "../components/ui/SelectField";
@@ -37,6 +38,7 @@ import {
   RIVER_DETAILS,
   RIVERS,
   summarize,
+  YEARS,
   type RiverFilter,
   type YearFilter,
 } from "../data";
@@ -44,12 +46,8 @@ import { formatNormalized, formatNumber, formatPercent } from "../lib/format";
 import type { Observation } from "../data/types";
 
 const YEAR_OPTIONS = [
-  { value: "All Years", label: "All years · 2021–2025" },
-  { value: "2025", label: "2025" },
-  { value: "2024", label: "2024" },
-  { value: "2023", label: "2023" },
-  { value: "2022", label: "2022" },
-  { value: "2021", label: "2021" },
+  { value: "All Years", label: "All years" },
+  ...[...YEARS].reverse().map((value) => ({ value: String(value), label: String(value) })),
 ];
 
 const RIVER_OPTIONS = [
@@ -126,7 +124,7 @@ export function Dashboard() {
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHero
         eyebrow="Region XII · Philippines · 2021–2025"
         title={
@@ -135,20 +133,9 @@ export function Dashboard() {
           </>
         }
         description="River water quality mapping and decision support. Explore historical TSS conditions, identify guideline violations, and evaluate correction priorities across the Kematu, Taplan, and Silway Rivers."
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50/80 px-2.5 py-1 text-[10px] font-semibold text-brand-700">
-            <Waves className="h-3 w-3" /> 3 river systems
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <MapPin className="h-3 w-3 text-brand-500" /> 18 monitoring stations
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-            <ShieldCheck className="h-3 w-3 text-emerald-600" /> Precomputed research results
-          </span>
-        </div>
-      </PageHero>
+      />
 
+      <PageBody className="space-y-4">
       <section className="card card-pad">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -525,6 +512,7 @@ export function Dashboard() {
           </Link>
         </div>
       </section>
+      </PageBody>
     </div>
   );
 }
