@@ -346,107 +346,108 @@ export function Simulator() {
 
   return (
     <div>
-      <PageHero
-        compact
-        eyebrow="Minimax optimization · correction planning"
-        title="Correction Planning Simulator"
-        description="Explore how a limited hypothetical correction capacity is shared across stations to reduce the largest remaining normalized violation. Results are precomputed by the RiVex minimax allocation model."
-      />
-
       <PageBody className="space-y-4">
-      <section className="card card-pad space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SelectField
-            label="River"
-            icon={Waves}
-            value={river}
-            onChange={handleRiverChange}
-            options={[
-              { value: "Kematu", label: "Kematu River" },
-              { value: "Taplan", label: "Taplan River" },
-              { value: "Silway", label: "Silway River" },
-            ]}
-          />
-          <SelectField
-            label="Monitoring year"
-            value={String(year)}
-            onChange={handleYearChange}
-            options={yearOptions}
-          />
-          <SelectField
-            label="Water quality parameter"
-            value={parameter}
-            onChange={setParameter}
-            options={PARAMETER_OPTIONS}
-          />
-          <div>
-            <span className="filter-label">
-              <SlidersHorizontal className="h-3 w-3 text-brand-500" /> Hypothetical correction capacity
-            </span>
-            <div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={capacity}
-                onChange={(event) => handleCapacityChange(Number(event.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-500"
-                aria-label="Hypothetical correction capacity"
-              />
-              <span className="w-10 shrink-0 text-right font-display text-[12px] font-bold tabular-nums text-brand-700">
-                {capacity}%
+      <section className="card overflow-hidden">
+        <PageHero
+          compact
+          eyebrow="Minimax optimization · correction planning"
+          title="Correction Planning Simulator"
+          description="Explore how a limited hypothetical correction capacity is shared across stations to reduce the largest remaining normalized violation. Results are precomputed by the RiVex minimax allocation model."
+        />
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <SelectField
+              label="River"
+              icon={Waves}
+              value={river}
+              onChange={handleRiverChange}
+              options={[
+                { value: "Kematu", label: "Kematu River" },
+                { value: "Taplan", label: "Taplan River" },
+                { value: "Silway", label: "Silway River" },
+              ]}
+            />
+            <SelectField
+              label="Monitoring year"
+              value={String(year)}
+              onChange={handleYearChange}
+              options={yearOptions}
+            />
+            <SelectField
+              label="Water quality parameter"
+              value={parameter}
+              onChange={setParameter}
+              options={PARAMETER_OPTIONS}
+            />
+            <div>
+              <span className="filter-label">
+                <SlidersHorizontal className="h-3 w-3 text-brand-500" /> Hypothetical correction capacity
               </span>
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={capacity}
+                  onChange={(event) => handleCapacityChange(Number(event.target.value))}
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-500"
+                  aria-label="Hypothetical correction capacity"
+                />
+                <span className="w-10 shrink-0 text-right font-display text-[12px] font-bold tabular-nums text-brand-700">
+                  {capacity}%
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Capacity presets
-            </span>
-            <SegmentedControl
-              size="sm"
-              value={String(capacity)}
-              onChange={(value) => handleCapacityChange(Number(value))}
-              options={CAPACITY_PRESETS.map((preset) => ({
-                value: String(preset),
-                label: `${preset}%`,
-              }))}
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                Capacity presets
+              </span>
+              <SegmentedControl
+                size="sm"
+                value={String(capacity)}
+                onChange={(value) => handleCapacityChange(Number(value))}
+                options={CAPACITY_PRESETS.map((preset) => ({
+                  value: String(preset),
+                  label: `${preset}%`,
+                }))}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={saveScenario}
+                disabled={!scenario}
+                className={classNames("btn-secondary h-8 px-2.5 py-0 text-[10.5px]", justSaved && "border-emerald-300 text-emerald-700")}
+              >
+                {justSaved ? (
+                  <>
+                    <BookmarkCheck className="h-3 w-3" /> Scenario saved
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="h-3 w-3" /> Save scenario
+                  </>
+                )}
+              </button>
+              <button type="button" onClick={exportResults} disabled={!scenario} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
+                <Download className="h-3 w-3" /> Export results
+              </button>
+              <button type="button" onClick={resetScenario} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
+                <RotateCcw className="h-3 w-3" /> Reset
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={saveScenario}
-              disabled={!scenario}
-              className={classNames("btn-secondary h-8 px-2.5 py-0 text-[10.5px]", justSaved && "border-emerald-300 text-emerald-700")}
-            >
-              {justSaved ? (
-                <>
-                  <BookmarkCheck className="h-3 w-3" /> Scenario saved
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-3 w-3" /> Save scenario
-                </>
-              )}
-            </button>
-            <button type="button" onClick={exportResults} disabled={!scenario} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
-              <Download className="h-3 w-3" /> Export results
-            </button>
-            <button type="button" onClick={resetScenario} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
-              <RotateCcw className="h-3 w-3" /> Reset
-            </button>
-          </div>
-        </div>
 
-        <div className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-relaxed text-slate-500">
-          <strong className="font-semibold text-slate-600">Capacity meaning:</strong> 0% applies no
-          correction, 25/50/75% apply one-quarter/half/three-quarters of the total normalized correction
-          requirement, and 100% supplies enough capacity for every selected numerical correction. The
-          value is a mathematical share, not money, equipment, or treatment resources.
+          <div className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-relaxed text-slate-500">
+            <strong className="font-semibold text-slate-600">Capacity meaning:</strong> 0% applies no
+            correction, 25/50/75% apply one-quarter/half/three-quarters of the total normalized correction
+            requirement, and 100% supplies enough capacity for every selected numerical correction. The
+            value is a mathematical share, not money, equipment, or treatment resources.
+          </div>
         </div>
       </section>
 

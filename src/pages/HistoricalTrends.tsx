@@ -329,59 +329,60 @@ export function HistoricalTrends() {
 
   return (
     <div>
-      <PageHero
-        compact
-        eyebrow="Historical monitoring · 2021–2025"
-        title="Historical Trends"
-        description="Analyze long-term water quality trends across rivers and stations. Compare recorded values against the adopted guideline and track normalized violations through time."
-      />
-
       <PageBody className="space-y-4">
-      <section className="card card-pad">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <SelectField label="River" icon={Waves} value={river} onChange={handleRiverChange} options={RIVER_OPTIONS} />
-          <SelectField
-            label="Monitoring station"
-            icon={CalendarDays}
-            value={stationId}
-            onChange={handleStationChange}
-            options={stationOptions}
-            className="lg:col-span-2"
-          />
-          <SelectField label="Parameter" value={parameter} onChange={setParameter} options={PARAMETER_OPTIONS} />
-          <SelectField
-            label="From year"
-            value={String(fromYear)}
-            onChange={handleFromChange}
-            options={YEARS.map((year) => ({ value: String(year), label: String(year) }))}
-          />
-          <SelectField
-            label="To year"
-            value={String(Math.max(fromYear, toYear))}
-            onChange={handleToChange}
-            options={YEARS.map((year) => ({
-              value: String(year),
-              label: String(year),
-              disabled: year < fromYear,
-            }))}
-          />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <p className="text-[10px] text-slate-400">
-            {RIVER_DETAILS[stationRiver].label} · {station.location}
-            {!station.coordinatesVerified && " · coordinates pending verification"}
-          </p>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => downloadSvg(chartRef, `rivex-trend-${station.id}.svg`)}
-              className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]"
-            >
-              <DownloadCloud className="h-3 w-3" /> Download graph
-            </button>
-            <button type="button" onClick={exportTrend} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
-              <Download className="h-3 w-3" /> Export trend data
-            </button>
+      <section className="card overflow-hidden">
+        <PageHero
+          compact
+          eyebrow="Historical monitoring · 2021–2025"
+          title="Historical Trends"
+          description="Analyze long-term water quality trends across rivers and stations. Compare recorded values against the adopted guideline and track normalized violations through time."
+        />
+        <div className="p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <SelectField label="River" icon={Waves} value={river} onChange={handleRiverChange} options={RIVER_OPTIONS} />
+            <SelectField
+              label="Monitoring station"
+              icon={CalendarDays}
+              value={stationId}
+              onChange={handleStationChange}
+              options={stationOptions}
+              className="lg:col-span-2"
+            />
+            <SelectField label="Parameter" value={parameter} onChange={setParameter} options={PARAMETER_OPTIONS} />
+            <SelectField
+              label="From year"
+              value={String(fromYear)}
+              onChange={handleFromChange}
+              options={YEARS.map((year) => ({ value: String(year), label: String(year) }))}
+            />
+            <SelectField
+              label="To year"
+              value={String(Math.max(fromYear, toYear))}
+              onChange={handleToChange}
+              options={YEARS.map((year) => ({
+                value: String(year),
+                label: String(year),
+                disabled: year < fromYear,
+              }))}
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <p className="text-[10px] text-slate-400">
+              {RIVER_DETAILS[stationRiver].label} · {station.location}
+              {!station.coordinatesVerified && " · coordinates pending verification"}
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => downloadSvg(chartRef, `rivex-trend-${station.id}.svg`)}
+                className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]"
+              >
+                <DownloadCloud className="h-3 w-3" /> Download graph
+              </button>
+              <button type="button" onClick={exportTrend} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
+                <Download className="h-3 w-3" /> Export trend data
+              </button>
+            </div>
           </div>
         </div>
       </section>

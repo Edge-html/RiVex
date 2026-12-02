@@ -281,91 +281,92 @@ export function RiverMapPage() {
 
   return (
     <div>
-      <PageHero
-        compact
-        eyebrow="Graph-based spatial mapping"
-        title="Interactive River Map"
-        description="Explore Region XII's monitoring network, inspect normalized violations, and trace verified station connections. Marker color always reflects relative guideline severity."
-      />
-
       <PageBody className="space-y-4">
-      <section className="card card-pad space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          <SelectField
-            label="River"
-            icon={Waves}
-            value={river}
-            onChange={handleRiverChange}
-            options={RIVER_OPTIONS}
-          />
-          <SelectField
-            label="Year"
-            value={String(year)}
-            onChange={(value) => setYear(Number(value))}
-            options={yearOptions}
-          />
-          <SelectField
-            label="Parameter"
-            value={parameter}
-            onChange={setParameter}
-            options={PARAMETER_OPTIONS}
-          />
-          <SelectField
-            label="Display value"
-            icon={Settings2}
-            value={displayMode}
-            onChange={(value) => setDisplayMode(value as MapValueMode)}
-            options={DISPLAY_OPTIONS}
-          />
-          <SelectField
-            label="Compliance"
-            value={compliance}
-            onChange={setCompliance}
-            options={COMPLIANCE_OPTIONS}
-          />
-          <SelectField
-            label="Severity"
-            value={severity}
-            onChange={setSeverity}
-            options={SEVERITY_OPTIONS}
-          />
-        </div>
+      <section className="card overflow-hidden">
+        <PageHero
+          compact
+          eyebrow="Graph-based spatial mapping"
+          title="Interactive River Map"
+          description="Explore Region XII's monitoring network, inspect normalized violations, and trace verified station connections. Marker color always reflects relative guideline severity."
+        />
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            <SelectField
+              label="River"
+              icon={Waves}
+              value={river}
+              onChange={handleRiverChange}
+              options={RIVER_OPTIONS}
+            />
+            <SelectField
+              label="Year"
+              value={String(year)}
+              onChange={(value) => setYear(Number(value))}
+              options={yearOptions}
+            />
+            <SelectField
+              label="Parameter"
+              value={parameter}
+              onChange={setParameter}
+              options={PARAMETER_OPTIONS}
+            />
+            <SelectField
+              label="Display value"
+              icon={Settings2}
+              value={displayMode}
+              onChange={(value) => setDisplayMode(value as MapValueMode)}
+              options={DISPLAY_OPTIONS}
+            />
+            <SelectField
+              label="Compliance"
+              value={compliance}
+              onChange={setCompliance}
+              options={COMPLIANCE_OPTIONS}
+            />
+            <SelectField
+              label="Severity"
+              value={severity}
+              onChange={setSeverity}
+              options={SEVERITY_OPTIONS}
+            />
+          </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Toggle checked={showStationIds} onChange={setShowStationIds} label="Station IDs" />
-            <Toggle checked={showValues} onChange={setShowValues} label="Values" />
-            <Toggle
-              checked={showConnections}
-              onChange={setShowConnections}
-              label="River connections"
-            />
-            <Toggle checked={showFlowArrows} onChange={setShowFlowArrows} label="Flow arrows" />
+          <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Toggle checked={showStationIds} onChange={setShowStationIds} label="Station IDs" />
+              <Toggle checked={showValues} onChange={setShowValues} label="Values" />
+              <Toggle
+                checked={showConnections}
+                onChange={setShowConnections}
+                label="River connections"
+              />
+              <Toggle checked={showFlowArrows} onChange={setShowFlowArrows} label="Flow arrows" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
+                <SlidersHorizontal className="h-3 w-3" /> Map type
+              </span>
+              <SegmentedControl
+                value={mapType}
+                onChange={(value) => setMapType(value as MapType)}
+                options={[
+                  { value: "standard", label: "Standard" },
+                  { value: "satellite", label: "Satellite" },
+                  { value: "network", label: "Graph" },
+                ]}
+                size="sm"
+              />
+              <button type="button" onClick={resetView} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
+                <RotateCcw className="h-3 w-3" /> Reset view
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 text-[10px] font-medium text-slate-400">
-              <SlidersHorizontal className="h-3 w-3" /> Map type
-            </span>
-            <SegmentedControl
-              value={mapType}
-              onChange={(value) => setMapType(value as MapType)}
-              options={[
-                { value: "standard", label: "Standard" },
-                { value: "satellite", label: "Satellite" },
-                { value: "network", label: "Graph" },
-              ]}
-              size="sm"
-            />
-            <button type="button" onClick={resetView} className="btn-secondary h-8 px-2.5 py-0 text-[10.5px]">
-              <RotateCcw className="h-3 w-3" /> Reset view
-            </button>
-          </div>
+          <p className="text-[10px] leading-relaxed text-slate-400">
+            Display value changes marker labels only. Marker color and severity are always based on the
+            normalized violation. {RIVER_DETAILS.Taplan.label} connections run upstream T6 → T1; other
+            river connections remain pending verification.
+          </p>
         </div>
-        <p className="text-[10px] leading-relaxed text-slate-400">
-          Display value changes marker labels only. Marker color and severity are always based on the
-          normalized violation. {RIVER_DETAILS.Taplan.label} connections run upstream T6 → T1; other
-          river connections remain pending verification.
-        </p>
       </section>
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">

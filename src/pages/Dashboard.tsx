@@ -125,56 +125,57 @@ export function Dashboard() {
 
   return (
     <div>
-      <PageHero
-        eyebrow="Region XII · Philippines · 2021–2025"
-        title={
-          <>
-            Welcome to <span className="text-brand-600">RiVex</span>
-          </>
-        }
-        description="River water quality mapping and decision support. Explore historical TSS conditions, identify guideline violations, and evaluate correction priorities across the Kematu, Taplan, and Silway Rivers."
-      />
-
       <PageBody className="space-y-4">
-      <section className="card card-pad">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField
-              label="River"
-              icon={Waves}
-              value={river}
-              onChange={(value) => setRiver(value as RiverFilter)}
-              options={RIVER_OPTIONS}
-            />
-            <SelectField
-              label="Monitoring year"
-              icon={CalendarDays}
-              value={String(year)}
-              onChange={(value) => setYear(value === "All Years" ? ALL_YEARS : Number(value))}
-              options={YEAR_OPTIONS}
-            />
-            <SelectField
-              label="Water quality parameter"
-              icon={FlaskConical}
-              value={parameter}
-              onChange={setParameter}
-              options={PARAMETER_OPTIONS}
-            />
+      <section className="card overflow-hidden">
+        <PageHero
+          eyebrow="Region XII · Philippines · 2021–2025"
+          title={
+            <>
+              Welcome to <span className="text-brand-600">RiVex</span>
+            </>
+          }
+          description="River water quality mapping and decision support. Explore historical TSS conditions, identify guideline violations, and evaluate correction priorities across the Kematu, Taplan, and Silway Rivers."
+        />
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <SelectField
+                label="River"
+                icon={Waves}
+                value={river}
+                onChange={(value) => setRiver(value as RiverFilter)}
+                options={RIVER_OPTIONS}
+              />
+              <SelectField
+                label="Monitoring year"
+                icon={CalendarDays}
+                value={String(year)}
+                onChange={(value) => setYear(value === "All Years" ? ALL_YEARS : Number(value))}
+                options={YEAR_OPTIONS}
+              />
+              <SelectField
+                label="Water quality parameter"
+                icon={FlaskConical}
+                value={parameter}
+                onChange={setParameter}
+                options={PARAMETER_OPTIONS}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 xl:pl-3">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-500">
+                <Layers className="h-3 w-3 text-brand-500" />
+                {summary.total} observations selected
+              </span>
+              <button type="button" onClick={resetFilters} className="btn-secondary h-8 px-2.5 py-0 text-[11px]">
+                <RotateCcw className="h-3 w-3" /> Reset
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 xl:pl-3">
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-500">
-              <Layers className="h-3 w-3 text-brand-500" />
-              {summary.total} observations selected
-            </span>
-            <button type="button" onClick={resetFilters} className="btn-secondary h-8 px-2.5 py-0 text-[11px]">
-              <RotateCcw className="h-3 w-3" /> Reset
-            </button>
-          </div>
+          <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-[10.5px] leading-relaxed text-slate-400">
+            Filters update the compliance summary, normalized-violation overview, priority list, and map
+            values. Missing river-years remain “No Available Data” and are excluded from percentages.
+          </p>
         </div>
-        <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-[10.5px] leading-relaxed text-slate-400">
-          Filters update the compliance summary, normalized-violation overview, priority list, and map
-          values. Missing river-years remain “No Available Data” and are excluded from percentages.
-        </p>
       </section>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
