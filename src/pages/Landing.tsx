@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   Mail,
   UserRound,
-  Waves,
 } from "lucide-react";
 import heroImage from "../assets/river-hero.jpg";
 import { Logo } from "../components/ui/Logo";
@@ -166,17 +165,8 @@ export function Landing() {
       </aside>
 
       <main className="flex min-h-screen flex-col bg-white lg:order-2">
-        <header className="flex items-center justify-between border-b border-slate-200/80 bg-white px-5 py-4 lg:px-10">
-          <div className="lg:hidden">
-            <Logo onDark={false} />
-          </div>
-          <span className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 lg:inline-flex">
-            <LockKeyhole className="h-3 w-3 text-brand-500" /> Secure workspace
-          </span>
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[9.5px] font-semibold text-emerald-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Firebase Authentication
-          </span>
+        <header className="border-b border-slate-200/80 bg-white px-5 py-4 lg:hidden">
+          <Logo onDark={false} />
         </header>
 
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
@@ -348,16 +338,8 @@ export function Landing() {
                 )}
               </button>
             </form>
-
           </div>
         </div>
-
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 px-5 py-4 text-[9.5px] text-slate-400 lg:px-10">
-          <span className="inline-flex items-center gap-1.5">
-            <Waves className="h-3 w-3 text-brand-400" /> Historical monitoring data only
-          </span>
-          <span>RiVex · River Water Quality DSS</span>
-        </footer>
       </main>
     </div>
   );
