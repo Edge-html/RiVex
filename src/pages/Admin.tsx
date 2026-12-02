@@ -663,8 +663,9 @@ export function Admin() {
                 ))}
               </div>
               <p className="mt-3 text-[9.5px] leading-relaxed text-slate-400">
-                Accounts are stored in Firebase Authentication and Cloud Firestore. The first
-                registered account is the administrator; everyone else is a normal user.
+                Accounts are stored in Firebase Authentication and Cloud Firestore. The
+                administrator account is provisioned separately; new sign-ups and viewer accounts
+                receive normal-user access.
               </p>
             </SectionCard>
 

@@ -55,7 +55,7 @@ users/{uid}
   updatedAt: timestamp
 ```
 
-The first account registered becomes the administrator. Every later sign-up receives normal-user (viewer) access. An administrator can create additional viewer accounts from `/admin`.
+A fixed administrator account is provisioned in Firebase Authentication with the username `admin` (mapped to `admin@rivex.local`). Sign in with `admin` or the full email address. New self-service sign-ups and accounts created from the admin console receive normal-user (viewer) access. An administrator can create additional viewer accounts from `/admin`.
 
 Administrators can open `/admin` to:
 
@@ -75,14 +75,18 @@ Administrators can open `/admin` to:
    ```
 
    Alternatively, paste `firestore.rules` into **Firestore → Rules** in the console and publish.
-4. Optionally override the default Firebase web configuration with `VITE_FIREBASE_*` environment variables (see below).
+4. Provision the administrator account:
+   - In **Authentication → Users**, create the user `admin@rivex.local` with the administrator password.
+   - Copy the new user's UID and create `users/{uid}` in Firestore with `role: "admin"`, `disabled: false`, and the matching `name` and `email`.
+   - Create `rivex_meta/bootstrap` with the field `adminUid` set to that UID. This document is immutable and prevents client-side creation of additional admin profiles.
+5. Optionally override the default Firebase web configuration with `VITE_FIREBASE_*` environment variables (see below).
 
 The rules in `firestore.rules`:
 
 - Allow signed-in users to read their own profile.
 - Allow administrators to read all profiles and delete viewer profiles.
 - Prevent users from changing their own `role` or `disabled` flags.
-- Record the first administrator in the immutable `rivex_meta/bootstrap` document.
+- Lock the provisioned administrator through the immutable `rivex_meta/bootstrap` document, which blocks client-side creation of additional admin profiles.
 
 Removing a viewer deletes their Firestore access profile immediately. The underlying Firebase Authentication identity remains and must be deleted in the Firebase console (or with the Admin SDK) to free the email address.
 

@@ -27,7 +27,6 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
-  runTransaction,
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
@@ -44,11 +43,20 @@ export interface AuthUser {
 }
 
 const USERS_COLLECTION = "users";
-const BOOTSTRAP_COLLECTION = "rivex_meta";
-const BOOTSTRAP_DOCUMENT = "bootstrap";
 const PROVISIONING_APP = "rivex-viewer-provisioning";
+const LOCAL_USERNAME_DOMAIN = "rivex.local";
 const LEGACY_USERS_KEY = "rivex_users";
 const LEGACY_SESSION_KEY = "rivex_session";
+
+/**
+ * Accepts either an email address or a short username such as "admin".
+ * Usernames map to the project's local domain so Firebase Authentication can
+ * keep using email/password credentials.
+ */
+export function normalizeIdentifier(identifier: string): string {
+  const value = identifier.trim().toLowerCase();
+  return value.includes("@") ? value : `${value}@${LOCAL_USERNAME_DOMAIN}`;
+}
 
 function toAuthUser(id: string, data: Record<string, unknown>): AuthUser {
   const createdAt = data.createdAt as { toDate?: () => Date } | undefined;
@@ -75,11 +83,11 @@ export function toFriendlyError(error: unknown): Error {
   if (error instanceof Error && !errorCode(error)) return error;
   const code = errorCode(error);
   const messages: Record<string, string> = {
-    "auth/invalid-credential": "Incorrect email or password.",
-    "auth/invalid-login-credentials": "Incorrect email or password.",
-    "auth/wrong-password": "Incorrect email or password.",
-    "auth/user-not-found": "Incorrect email or password.",
-    "auth/invalid-email": "Enter a valid email address.",
+    "auth/invalid-credential": "Incorrect username/email or password.",
+    "auth/invalid-login-credentials": "Incorrect username/email or password.",
+    "auth/wrong-password": "Incorrect username/email or password.",
+    "auth/user-not-found": "Incorrect username/email or password.",
+    "auth/invalid-email": "Enter a valid email address or username.",
     "auth/missing-password": "Enter your password.",
     "auth/email-already-in-use": "An account already uses that email address.",
     "auth/weak-password": "Use a password with at least 8 characters.",
@@ -108,39 +116,22 @@ async function fetchProfile(uid: string): Promise<AuthUser | null> {
 }
 
 async function createProfile(user: User, name: string, email: string): Promise<AuthUser> {
-  const bootstrapRef = doc(db, BOOTSTRAP_COLLECTION, BOOTSTRAP_DOCUMENT);
-  const profileRef = doc(db, USERS_COLLECTION, user.uid);
-
-  const role = await runTransaction(db, async (transaction) => {
-    const bootstrap = await transaction.get(bootstrapRef);
-    const isFirstAccount = !bootstrap.exists();
-    const assignedRole: UserRole = isFirstAccount ? "admin" : "viewer";
-
-    if (isFirstAccount) {
-      transaction.set(bootstrapRef, {
-        adminUid: user.uid,
-        adminEmail: email,
-        createdAt: serverTimestamp(),
-      });
-    }
-
-    transaction.set(profileRef, {
-      name,
-      email,
-      role: assignedRole,
-      disabled: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    return assignedRole;
+  // Self-service registration only creates normal-user profiles. The fixed
+  // administrator account is provisioned separately in Firebase.
+  await setDoc(doc(db, USERS_COLLECTION, user.uid), {
+    name,
+    email,
+    role: "viewer",
+    disabled: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
   });
 
   return {
     id: user.uid,
     name,
     email,
-    role,
+    role: "viewer",
     createdAt: new Date().toISOString(),
   };
 }
@@ -148,7 +139,7 @@ async function createProfile(user: User, name: string, email: string): Promise<A
 export async function signIn(email: string, password: string): Promise<AuthUser> {
   let credential: UserCredential | null = null;
   try {
-    credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+    credential = await signInWithEmailAndPassword(auth, normalizeIdentifier(email), password);
     const profile = await fetchProfile(credential.user.uid);
     if (!profile) {
       await signOut(auth).catch(() => undefined);
@@ -194,10 +185,9 @@ export function signOutUser(): void {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const address = email.trim().toLowerCase();
-  if (!address) throw new Error("Enter your email address first.");
+  if (!email.trim()) throw new Error("Enter your email address first.");
   try {
-    await sendPasswordResetEmail(auth, address);
+    await sendPasswordResetEmail(auth, normalizeIdentifier(email));
   } catch (error) {
     throw toFriendlyError(error);
   }

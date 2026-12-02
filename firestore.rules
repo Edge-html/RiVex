@@ -16,8 +16,9 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/rivex_meta/bootstrap);
     }
 
-    // The bootstrap document records the first account as the administrator.
-    // It is written once and can never be changed or deleted.
+    // The bootstrap document locks the provisioned administrator account and
+    // prevents clients from creating additional admin profiles. It is written
+    // once and can never be changed or deleted.
     match /rivex_meta/bootstrap {
       allow read: if signedIn();
       allow create: if signedIn()

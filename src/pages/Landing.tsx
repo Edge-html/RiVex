@@ -3,14 +3,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CheckCircle2,
-  Database,
   Eye,
   EyeOff,
   Loader2,
   LockKeyhole,
   Mail,
-  MapPinned,
-  ShieldCheck,
   UserRound,
   Waves,
 } from "lucide-react";
@@ -190,8 +187,8 @@ export function Landing() {
             </h2>
             <p className="mt-2 text-[12.5px] leading-relaxed text-slate-500">
               {mode === "signin"
-                ? "Sign in to explore monitoring records, correction priorities, and planning scenarios."
-                : "Register to enter the RiVex workspace. Accounts and roles are stored in Cloud Firestore."}
+                ? "Sign in with your email address or administrator username to open the workspace."
+                : "Register for normal-user access. Accounts and roles are stored in Cloud Firestore."}
             </p>
 
             <div
@@ -252,16 +249,16 @@ export function Landing() {
               )}
 
               <label className="block">
-                <span className="filter-label">Email address</span>
+                <span className="filter-label">Email or username</span>
                 <span className="relative block">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="email"
+                    type="text"
                     required
-                    autoComplete="email"
+                    autoComplete="username"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={mode === "signin" ? "admin or you@example.com" : "you@example.com"}
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-[12.5px] text-slate-700 shadow-sm"
                   />
                 </span>
@@ -352,31 +349,6 @@ export function Landing() {
               </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-200 pt-5">
-              <div className="flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-3">
-                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-brand-600 ring-1 ring-brand-100">
-                  <ShieldCheck className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-[11px] font-semibold text-ink">
-                    The first account becomes the administrator
-                  </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-                    Later sign-ups receive normal-user access. Administrators can import data,
-                    manage river locations, and create viewer accounts from the admin console.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[9.5px] text-slate-500">
-                <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-                  <Database className="h-3 w-3 text-brand-500" /> Cloud Firestore profiles
-                </div>
-                <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-                  <MapPinned className="h-3 w-3 text-brand-500" /> Region XII monitoring
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
