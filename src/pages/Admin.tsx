@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -208,6 +208,9 @@ function RiverForm({
 }
 
 function AdminAccessDenied() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
   return (
     <div>
       <PageHero
@@ -232,9 +235,16 @@ function AdminAccessDenied() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/login?redirect=/admin" className="btn-primary">
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                navigate("/?redirect=/admin");
+              }}
+              className="btn-primary"
+            >
               Switch account <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </button>
             <Link to="/" className="btn-secondary">Back to dashboard</Link>
           </div>
         </section>
@@ -252,13 +262,38 @@ export function Admin() {
   const [editing, setEditing] = useState<RiverLocation | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [accounts, setAccounts] = useState<AuthUser[]>(() => refreshUsers());
+  const [accounts, setAccounts] = useState<AuthUser[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(true);
   const [newViewer, setNewViewer] = useState({ name: "", email: "", password: "" });
   const [accountError, setAccountError] = useState("");
   const [accountPending, setAccountPending] = useState(false);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    setAccountsLoading(true);
+    refreshUsers()
+      .then((list) => {
+        if (!active) return;
+        setAccounts(list);
+        setAccountError("");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setAccountError(
+          error instanceof Error ? error.message : "Unable to load accounts from Firestore.",
+        );
+      })
+      .finally(() => {
+        if (active) setAccountsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, refreshUsers]);
+
   if (!user) {
-    return <Navigate to="/login?redirect=/admin" replace />;
+    return <Navigate to="/?redirect=/admin" replace />;
   }
   if (!isAdmin) {
     return <AdminAccessDenied />;
@@ -320,7 +355,7 @@ export function Admin() {
     setAccountPending(true);
     try {
       await addViewer(newViewer);
-      setAccounts(refreshUsers());
+      setAccounts(await refreshUsers());
       setNewViewer({ name: "", email: "", password: "" });
       setNotice("Normal user account created.");
     } catch (error) {
@@ -330,11 +365,22 @@ export function Admin() {
     }
   };
 
-  const handleDeleteViewer = (account: AuthUser) => {
-    if (!window.confirm(`Remove the account for ${account.name}?`)) return;
-    deleteViewer(account.id);
-    setAccounts(refreshUsers());
-    setNotice(`${account.name} was removed.`);
+  const handleDeleteViewer = async (account: AuthUser) => {
+    if (
+      !window.confirm(
+        `Remove workspace access for ${account.name}? Their Firestore profile will be deleted.`,
+      )
+    ) {
+      return;
+    }
+    setAccountError("");
+    try {
+      await deleteViewer(account.id);
+      setAccounts(await refreshUsers());
+      setNotice(`${account.name} was removed from the workspace.`);
+    } catch (error) {
+      setAccountError(error instanceof Error ? error.message : "Unable to remove the account.");
+    }
   };
 
   return (
@@ -343,7 +389,7 @@ export function Admin() {
         compact
         eyebrow="Administration · data stewardship"
         title="Admin console"
-        description="Import new monitoring results, maintain river reference locations, and manage normal user accounts. Changes are stored in this browser for the current build."
+        description="Import new monitoring results, maintain river reference locations, and manage normal user accounts. Accounts and roles are stored in Cloud Firestore; imports and river overrides remain in this browser."
       />
 
       <PageBody className="space-y-4">
@@ -366,7 +412,7 @@ export function Admin() {
           <StatTile
             label="Normal users"
             value={String(viewerCount)}
-            hint="Viewer accounts in this browser"
+            hint="Viewer accounts in Cloud Firestore"
           />
         </section>
 
@@ -560,11 +606,23 @@ export function Admin() {
         {tab === "users" && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.05fr_0.95fr]">
             <SectionCard
-              title="Normal user accounts"
-              subtitle="Accounts that can view the public workspace"
+              title="Workspace accounts"
+              subtitle="Accounts with access to the RiVex workspace"
               icon={<Users className="h-4 w-4" />}
             >
               <div className="space-y-2">
+                {accountsLoading && (
+                  <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[10.5px] text-slate-500">
+                    Loading accounts from Cloud Firestore…
+                  </p>
+                )}
+                {!accountsLoading && accounts.length === 0 && (
+                  <EmptyState
+                    icon={Users}
+                    title="No accounts yet"
+                    description="Create the first viewer account below."
+                  />
+                )}
                 {accounts.map((account) => (
                   <div
                     key={account.id}
@@ -605,8 +663,8 @@ export function Admin() {
                 ))}
               </div>
               <p className="mt-3 text-[9.5px] leading-relaxed text-slate-400">
-                Administrator accounts are fixed in this build. Create viewer accounts below to
-                demonstrate the normal-user role.
+                Accounts are stored in Firebase Authentication and Cloud Firestore. The first
+                registered account is the administrator; everyone else is a normal user.
               </p>
             </SectionCard>
 
@@ -657,8 +715,8 @@ export function Admin() {
               </form>
               <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] leading-relaxed text-slate-500">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-                Accounts and passwords are stored locally in this browser. Replace this with
-                Firebase Authentication before production use.
+                Removing a viewer deletes their Firestore access profile. Delete the matching
+                Firebase Authentication identity in the console to free the email address.
               </div>
             </SectionCard>
           </div>

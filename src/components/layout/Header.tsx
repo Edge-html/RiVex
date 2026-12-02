@@ -103,7 +103,7 @@ function ProfileMenu() {
   if (!user) {
     return (
       <Link
-        to="/login"
+        to="/"
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
         aria-label="Sign in to RiVex"
       >

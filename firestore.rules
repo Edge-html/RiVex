@@ -1,0 +1,55 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function bootstrapExists() {
+      return exists(/databases/$(database)/documents/rivex_meta/bootstrap);
+    }
+
+    // The bootstrap document records the first account as the administrator.
+    // It is written once and can never be changed or deleted.
+    match /rivex_meta/bootstrap {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && !bootstrapExists();
+      allow update, delete: if false;
+    }
+
+    // Account profiles are the source of truth for workspace roles.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if signedIn() && (
+        (
+          request.auth.uid == uid
+          && (
+            request.resource.data.role == 'viewer'
+            || (request.resource.data.role == 'admin' && !bootstrapExists())
+          )
+        )
+        || isAdmin()
+      );
+
+      allow update: if signedIn() && (
+        isAdmin()
+        || (
+          request.auth.uid == uid
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'disabled'])
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+  }
+}

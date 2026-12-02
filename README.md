@@ -17,7 +17,7 @@ RiVex is a web-based decision support system built from the researchers' histori
 - **Correction Planning Simulator** — minimax water-filling scenarios at 0/25/50/75/100% hypothetical capacity, summary metrics, numerical and normalized result tables, side-by-side historical/simulated maps, saved scenarios, and CSV export.
 - **About RiVex** — research title, objectives, workflow, severity classification, data notes, limitations, and acknowledgments.
 - **Admin console** — role-gated workspace for importing TSS records, adding or editing river reference coordinates (including new rivers), and managing normal-user accounts.
-- **Role-based access** — public viewers can browse the workspace; administrators unlock imports and river/account management.
+- **Role-based access** — the site opens on a sign-in/sign-up landing page; administrators unlock imports and river/account management.
 
 ### Data handling rules
 
@@ -35,26 +35,58 @@ RiVex is a web-based decision support system built from the researchers' histori
 - Recharts
 - Leaflet + OpenStreetMap / Esri World Imagery
 - lucide-react
+- Firebase Authentication + Cloud Firestore
 - Firebase Analytics
 - Vercel-ready SPA configuration
 
-## Accounts and admin console
+## Accounts, Firestore, and the admin console
 
-This build ships with local demo accounts. Open `/login`, choose an account, and sign in:
+The site opens on a landing page containing the sign-in and registration forms. Workspace routes are protected; signed-out visitors are returned to the landing page.
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Administrator | `admin@rivex.local` | `RiVexAdmin2026!` |
-| Normal user | `viewer@rivex.local` | `RiVexViewer2026!` |
+Accounts use **Firebase Authentication** (email/password) and profiles are stored in **Cloud Firestore** at `users/{uid}`:
+
+```text
+users/{uid}
+  name: string
+  email: string
+  role: "admin" | "viewer"
+  disabled: boolean
+  createdAt: timestamp
+  updatedAt: timestamp
+```
+
+The first account registered becomes the administrator. Every later sign-up receives normal-user (viewer) access. An administrator can create additional viewer accounts from `/admin`.
 
 Administrators can open `/admin` to:
 
 - Import TSS measurements from CSV or JSON (`river, year, station, tss`).
 - Add a new river with a name, municipality, description, latitude, and longitude.
 - Edit the reference coordinates of the built-in Kematu, Taplan, and Silway rivers.
-- Create and remove normal-user accounts.
+- Create and remove viewer accounts.
 
-Accounts, imports, river locations, and saved simulator scenarios are stored in the browser (`localStorage`). This is a self-contained demonstration of role separation, not a production identity system. Before real deployment, replace it with Firebase Authentication and database security rules, and keep the admin role server-verified.
+### Firebase setup
+
+1. In the Firebase console for `rivex-ebe89`, open **Authentication → Sign-in method** and enable **Email/Password**.
+2. Open **Firestore Database** and create the default database if it does not exist.
+3. Deploy the included security rules. On Windows PowerShell, use `firebase.cmd`:
+
+   ```powershell
+   firebase.cmd deploy --only firestore:rules --project rivex-ebe89
+   ```
+
+   Alternatively, paste `firestore.rules` into **Firestore → Rules** in the console and publish.
+4. Optionally override the default Firebase web configuration with `VITE_FIREBASE_*` environment variables (see below).
+
+The rules in `firestore.rules`:
+
+- Allow signed-in users to read their own profile.
+- Allow administrators to read all profiles and delete viewer profiles.
+- Prevent users from changing their own `role` or `disabled` flags.
+- Record the first administrator in the immutable `rivex_meta/bootstrap` document.
+
+Removing a viewer deletes their Firestore access profile immediately. The underlying Firebase Authentication identity remains and must be deleted in the Firebase console (or with the Admin SDK) to free the email address.
+
+Imports, river-location overrides, and saved simulator scenarios still use browser storage because they are project data rather than account data. Account identity, roles, and access control are handled by Firebase.
 
 ## Local Development
 
@@ -110,7 +142,7 @@ src/
     index.ts        derived observations, summaries, optimization
   hooks/            analytics, outside click
   lib/              Firebase, auth, river registry, import parsing, formatting
-  pages/            seven application pages, admin console, login, 404
+  pages/            landing page, seven application pages, admin console, 404
 ```
 
 ## Research

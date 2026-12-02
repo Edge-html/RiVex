@@ -1,4 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
 import {
   getAnalytics,
   isSupported,
@@ -33,6 +35,12 @@ export const firebaseConfig = {
 export const firebaseApp: FirebaseApp = getApps().length
   ? getApp()
   : initializeApp(firebaseConfig);
+
+/** Firebase Authentication instance used by the account layer. */
+export const auth = getAuth(firebaseApp);
+
+/** Cloud Firestore database that stores account profiles and roles. */
+export const db = getFirestore(firebaseApp);
 
 let analyticsInstance: Analytics | null = null;
 let analyticsReady: Promise<Analytics | null> | null = null;
