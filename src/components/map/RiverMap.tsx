@@ -8,6 +8,7 @@ import {
   type RiverFilter,
 } from "../../data";
 import { classNames, formatNormalized, formatNumber } from "../../lib/format";
+import { TAPLAN_RIVER_PATH } from "../../data/riverPaths";
 
 export type MapType = "standard" | "satellite" | "network";
 export type MapValueMode = "normalized" | "recorded" | "correction";
@@ -89,6 +90,69 @@ function buildMarkerIcon(
     iconSize: options.mini ? [30, 30] : [40, 40],
     iconAnchor: options.mini ? [15, 15] : [20, 20],
   });
+}
+
+/** Mapped river centerlines used to keep connection lines on the channel. */
+const RIVER_PATHS: Partial<Record<Station["river"], [number, number][]>> = {
+  Taplan: TAPLAN_RIVER_PATH,
+};
+
+/** Stations slightly off the mapped centerline still snap to the river. */
+const MAX_RIVER_SNAP_METERS = 160;
+
+function distanceMeters(a: [number, number], b: [number, number]): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const earthRadius = 6371000;
+  const dLat = toRad(b[0] - a[0]);
+  const dLon = toRad(b[1] - a[1]);
+  const lat1 = toRad(a[0]);
+  const lat2 = toRad(b[0]);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadius * Math.asin(Math.sqrt(h));
+}
+
+function nearestRiverIndex(
+  path: [number, number][],
+  point: [number, number],
+): { index: number; distance: number } {
+  let index = 0;
+  let distance = Infinity;
+  path.forEach((candidate, candidateIndex) => {
+    const candidateDistance = distanceMeters(candidate, point);
+    if (candidateDistance < distance) {
+      index = candidateIndex;
+      distance = candidateDistance;
+    }
+  });
+  return { index, distance };
+}
+
+/**
+ * Returns the stretch of the mapped river between two stations. The slice is
+ * drawn in the start-to-end direction so flow arrows point downstream.
+ */
+function riverSliceFor(
+  river: Station["river"],
+  start: [number, number],
+  end: [number, number],
+): [number, number][] | null {
+  const path = RIVER_PATHS[river];
+  if (!path) return null;
+
+  const startPoint = nearestRiverIndex(path, start);
+  const endPoint = nearestRiverIndex(path, end);
+  if (
+    startPoint.distance > MAX_RIVER_SNAP_METERS ||
+    endPoint.distance > MAX_RIVER_SNAP_METERS
+  ) {
+    return null;
+  }
+
+  return startPoint.index <= endPoint.index
+    ? path.slice(startPoint.index, endPoint.index + 1)
+    : path.slice(endPoint.index, startPoint.index + 1).reverse();
 }
 
 function bearing(start: [number, number], end: [number, number]): number {
@@ -337,22 +401,8 @@ export function RiverMap({
 
     const group = L.layerGroup();
 
-    // Intermediate river-bend waypoints so polylines follow the river channel
+    // Fallback waypoints for rivers without mapped centerline data.
     const RIVER_WAYPOINTS: Record<string, [number, number][]> = {
-      "T6-T5": [[6.4492, 124.9808], [6.4521, 124.9794]],
-      "T5-T4": [[6.4585, 124.9752], [6.4626, 124.9718], [6.4665, 124.9682], [6.4688, 124.9652]],
-      "T4-T3": [[6.4695, 124.9585], [6.4690, 124.9545]],
-      "T3-T2": [[6.4695, 124.9455], [6.4698, 124.9385], [6.4712, 124.9315], [6.4728, 124.9255]],
-      "T2-T1": [
-        [6.4760, 124.9155],
-        [6.4792, 124.9102],
-        [6.4818, 124.9050],
-        [6.4852, 124.9000],
-        [6.4872, 124.8945],
-        [6.4860, 124.8885],
-        [6.4864, 124.8825],
-        [6.4872, 124.8758],
-      ],
       "K6-K5": [[6.2016, 124.8555]],
       "K5-K4": [[6.2041, 124.8557]],
       "K4-K3": [[6.2059, 124.8535]],
@@ -363,7 +413,10 @@ export function RiverMap({
     for (const [start, end] of segments) {
       const startPoint: [number, number] = [start.latitude!, start.longitude!];
       const endPoint: [number, number] = [end.latitude!, end.longitude!];
-      const waypoints = RIVER_WAYPOINTS[`${start.id}-${end.id}`] ?? [];
+      const waypoints =
+        riverSliceFor(start.river, startPoint, endPoint) ??
+        RIVER_WAYPOINTS[`${start.id}-${end.id}`] ??
+        [];
       const path: [number, number][] = [startPoint, ...waypoints, endPoint];
 
       L.polyline(path, {
