@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "river": "Kematu",
+    "alternate_name": "Sapali River",
+    "location": "T'boli, South Cotabato, Philippines",
+    "source": "pending - fetch from OpenStreetMap Overpass API",
+    "overpass_query": "[out:json][timeout:60];way[\"waterway\"~\"river|stream\"](6.19,124.82,6.23,124.87);out geom;",
+    "note": "Replace coordinates with full unsimplified OSM waterway nodes (waterway=river|stream). Do not simplify, do not use Bezier curves, no straight point-to-point segments.",
+    "flow_order": ["K6", "K5", "K4", "K3", "K2", "K1"],
+    "stations": {
+      "K1": [6.22098, 124.82777],
+      "K2": [6.20759, 124.84811],
+      "K3": [6.20613, 124.85006],
+      "K4": [6.20508, 124.85809],
+      "K5": [6.20306, 124.85334],
+      "K6": [6.20058, 124.85797]
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "river": "Kematu",
+        "name": "Kematu River (Sapali River)",
+        "waterway": "river",
+        "source": "pending"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": []
+      }
+    }
+  ]
+}

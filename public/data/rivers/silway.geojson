@@ -1,0 +1,34 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "river": "Silway",
+    "location": "South Cotabato / General Santos City, Philippines",
+    "source": "pending - fetch from OpenStreetMap Overpass API",
+    "overpass_query": "[out:json][timeout:60];way[\"waterway\"~\"river|stream\"](6.05,124.95,6.20,125.15);out geom;",
+    "note": "Replace coordinates with full unsimplified OSM waterway nodes (waterway=river|stream). Do not simplify, do not use Bezier curves, no straight point-to-point segments. Silway station coordinates are currently null (unverified) - do not plot estimated coordinates per project rules.",
+    "flow_order": ["S1", "S2", "S3", "S4", "S5", "S6"],
+    "stations": {
+      "S1": null,
+      "S2": null,
+      "S3": null,
+      "S4": null,
+      "S5": null,
+      "S6": null
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "river": "Silway",
+        "name": "Silway River",
+        "waterway": "river",
+        "source": "pending"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": []
+      }
+    }
+  ]
+}
