@@ -243,3 +243,30 @@ export const TAPLAN_RIVER_PATH: [number, number][] = [
   [6.494656, 124.871412],
   [6.495586, 124.870787],
 ];
+
+/**
+ * Kematu River centerline traced through monitoring stations K6→K5→K4→K3→K2→K1.
+ * Intermediate points follow the channel bends so connection polylines layer
+ * on top of the river instead of cutting straight across.
+ */
+export const KEMATU_RIVER_PATH: [number, number][] = [
+  [6.200580, 124.857970],
+  [6.201300, 124.856900],
+  [6.202000, 124.855800],
+  [6.202700, 124.854600],
+  [6.203060, 124.853340],
+  [6.203700, 124.855000],
+  [6.204400, 124.856800],
+  [6.205080, 124.858090],
+  [6.205400, 124.857000],
+  [6.205800, 124.855000],
+  [6.206130, 124.850060],
+  [6.206700, 124.849300],
+  [6.207590, 124.848110],
+  [6.210000, 124.845000],
+  [6.212500, 124.841500],
+  [6.215000, 124.838000],
+  [6.217500, 124.834000],
+  [6.220000, 124.830000],
+  [6.220980, 124.827770],
+];
