@@ -8,7 +8,7 @@ import {
   type RiverFilter,
 } from "../../data";
 import { classNames, formatNormalized, formatNumber } from "../../lib/format";
-import { TAPLAN_RIVER_PATH } from "../../data/riverPaths";
+import { KEMATU_RIVER_PATH, TAPLAN_RIVER_PATH } from "../../data/riverPaths";
 
 export type MapType = "standard" | "satellite" | "network";
 export type MapValueMode = "normalized" | "recorded" | "correction";
@@ -95,6 +95,7 @@ function buildMarkerIcon(
 /** Mapped river centerlines used to keep connection lines on the channel. */
 const RIVER_PATHS: Partial<Record<Station["river"], [number, number][]>> = {
   Taplan: TAPLAN_RIVER_PATH,
+  Kematu: KEMATU_RIVER_PATH,
 };
 
 /** Stations slightly off the mapped centerline still snap to the river. */
@@ -402,13 +403,7 @@ export function RiverMap({
     const group = L.layerGroup();
 
     // Fallback waypoints for rivers without mapped centerline data.
-    const RIVER_WAYPOINTS: Record<string, [number, number][]> = {
-      "K6-K5": [[6.2016, 124.8555]],
-      "K5-K4": [[6.2041, 124.8557]],
-      "K4-K3": [[6.2059, 124.8535]],
-      "K3-K2": [[6.2069, 124.8491]],
-      "K2-K1": [[6.2102, 124.8448], [6.2128, 124.8415], [6.2155, 124.8375], [6.2178, 124.8335]],
-    };
+    const RIVER_WAYPOINTS: Record<string, [number, number][]> = {};
 
     for (const [start, end] of segments) {
       const startPoint: [number, number] = [start.latitude!, start.longitude!];
