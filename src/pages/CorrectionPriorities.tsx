@@ -193,58 +193,57 @@ export function CorrectionPriorities() {
 
   return (
     <div>
-      <PageBody className="space-y-4">
-      <section className="card overflow-hidden">
-        <PageHero
-          compact
-          eyebrow="Relative violation ranking"
-          title="Correction Priorities"
-          description="Identify which monitoring stations carry the highest relative guideline violations. Rankings use normalized violations so stations can be compared on one consistent, dimensionless scale."
-        />
-        <div className="p-4 sm:p-5">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-            <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
-              <SelectField
-                label="River"
-                icon={Waves}
-                value={river}
-                onChange={handleRiverChange}
-                options={RIVER_OPTIONS}
-              />
-              <SelectField
-                label="Monitoring year"
-                icon={CalendarDays}
-                value={String(year)}
-                onChange={handleYearChange}
-                options={yearOptions}
-              />
-              <SelectField
-                label="Water quality parameter"
-                value={parameter}
-                onChange={setParameter}
-                options={PARAMETER_OPTIONS}
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-500">
-                <BarChart3 className="h-3 w-3 text-brand-500" />
-                {ranking.length} ranked station{ranking.length === 1 ? "" : "s"}
-              </span>
-              <button
-                type="button"
-                onClick={exportPriorities}
-                className="btn-secondary h-8 px-2.5 py-0 text-[11px]"
-              >
-                <Download className="h-3 w-3" /> Export ranking
-              </button>
-            </div>
+      <PageHero
+        compact
+        eyebrow="Relative violation ranking"
+        title="Correction Priorities"
+        description="Identify which monitoring stations carry the highest relative guideline violations. Rankings use normalized violations so stations can be compared on one consistent, dimensionless scale."
+      />
+
+      <PageBody fullBleed className="space-y-4">
+      <section className="card card-pad">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+            <SelectField
+              label="River"
+              icon={Waves}
+              value={river}
+              onChange={handleRiverChange}
+              options={RIVER_OPTIONS}
+            />
+            <SelectField
+              label="Monitoring year"
+              icon={CalendarDays}
+              value={String(year)}
+              onChange={handleYearChange}
+              options={yearOptions}
+            />
+            <SelectField
+              label="Water quality parameter"
+              value={parameter}
+              onChange={setParameter}
+              options={PARAMETER_OPTIONS}
+            />
           </div>
-          <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-[10.5px] leading-relaxed text-slate-400">
-            Priority is determined by normalized violation, arranged highest to lowest. Raw concentrations
-            are shown for context but do not determine the rank. Compliant stations stay listed with a
-            normalized value of 0.000.
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-500">
+              <BarChart3 className="h-3 w-3 text-brand-500" />
+              {ranking.length} ranked station{ranking.length === 1 ? "" : "s"}
+            </span>
+            <button
+              type="button"
+              onClick={exportPriorities}
+              className="btn-secondary h-8 px-2.5 py-0 text-[11px]"
+            >
+              <Download className="h-3 w-3" /> Export ranking
+            </button>
+          </div>
         </div>
+        <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-[10.5px] leading-relaxed text-slate-400">
+          Priority is determined by normalized violation, arranged highest to lowest. Raw concentrations
+          are shown for context but do not determine the rank. Compliant stations stay listed with a
+          normalized value of 0.000.
+        </p>
       </section>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
