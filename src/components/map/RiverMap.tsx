@@ -8,12 +8,7 @@ import {
   type RiverFilter,
 } from "../../data";
 import { classNames, formatNormalized, formatNumber } from "../../lib/format";
-import "leaflet-polylinedecorator";
-import {
-  loadRiverGeometry,
-  riverSegmentBetween,
-  type RiverGeometry,
-} from "../../lib/riverGeometry";
+import { TAPLAN_RIVER_PATH } from "../../data/riverPaths";
 
 export type MapType = "standard" | "satellite" | "network";
 export type MapValueMode = "normalized" | "recorded" | "correction";
@@ -97,6 +92,11 @@ function buildMarkerIcon(
   });
 }
 
+/** Mapped river centerlines used to keep connection lines on the channel. */
+const RIVER_PATHS: Partial<Record<Station["river"], [number, number][]>> = {
+  Taplan: TAPLAN_RIVER_PATH,
+};
+
 /** Stations slightly off the mapped centerline still snap to the river. */
 const MAX_RIVER_SNAP_METERS = 160;
 
@@ -111,6 +111,48 @@ function distanceMeters(a: [number, number], b: [number, number]): number {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
   return 2 * earthRadius * Math.asin(Math.sqrt(h));
+}
+
+function nearestRiverIndex(
+  path: [number, number][],
+  point: [number, number],
+): { index: number; distance: number } {
+  let index = 0;
+  let distance = Infinity;
+  path.forEach((candidate, candidateIndex) => {
+    const candidateDistance = distanceMeters(candidate, point);
+    if (candidateDistance < distance) {
+      index = candidateIndex;
+      distance = candidateDistance;
+    }
+  });
+  return { index, distance };
+}
+
+/**
+ * Returns the stretch of the mapped river between two stations. The slice is
+ * drawn in the start-to-end direction so flow arrows point downstream.
+ */
+function riverSliceFor(
+  river: Station["river"],
+  start: [number, number],
+  end: [number, number],
+): [number, number][] | null {
+  const path = RIVER_PATHS[river];
+  if (!path) return null;
+
+  const startPoint = nearestRiverIndex(path, start);
+  const endPoint = nearestRiverIndex(path, end);
+  if (
+    startPoint.distance > MAX_RIVER_SNAP_METERS ||
+    endPoint.distance > MAX_RIVER_SNAP_METERS
+  ) {
+    return null;
+  }
+
+  return startPoint.index <= endPoint.index
+    ? path.slice(startPoint.index, endPoint.index + 1)
+    : path.slice(endPoint.index, startPoint.index + 1).reverse();
 }
 
 function bearing(start: [number, number], end: [number, number]): number {
@@ -150,24 +192,6 @@ export function RiverMap({
   const onSelectRef = useRef(onSelectStation);
   const [ready, setReady] = useState(false);
   const [currentZoom, setCurrentZoom] = useState(10);
-  const [riverGeometries, setRiverGeometries] = useState<Record<string, RiverGeometry>>({});
-
-  /* Load river centerline geometries (Overpass API with cached GeoJSON fallback) */
-  useEffect(() => {
-    const rivers: RiverFilter[] = ["Kematu", "Taplan", "Silway"];
-    let cancelled = false;
-    (async () => {
-      const results: Record<string, RiverGeometry> = {};
-      for (const r of rivers) {
-        const geo = await loadRiverGeometry(r);
-        if (!cancelled) results[r] = geo;
-      }
-      if (!cancelled) setRiverGeometries(results);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     onSelectRef.current = onSelectStation;
@@ -356,7 +380,7 @@ export function RiverMap({
     mini,
   ]);
 
-  /* Verified graph connections following river centerlines */
+  /* Verified graph connections (Taplan network) */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -377,17 +401,24 @@ export function RiverMap({
 
     const group = L.layerGroup();
 
+    // Fallback waypoints for rivers without mapped centerline data.
+    const RIVER_WAYPOINTS: Record<string, [number, number][]> = {
+      "K6-K5": [[6.2016, 124.8555]],
+      "K5-K4": [[6.2041, 124.8557]],
+      "K4-K3": [[6.2059, 124.8535]],
+      "K3-K2": [[6.2069, 124.8491]],
+      "K2-K1": [[6.2102, 124.8448], [6.2128, 124.8415], [6.2155, 124.8375], [6.2178, 124.8335]],
+    };
+
     for (const [start, end] of segments) {
       const startPoint: [number, number] = [start.latitude!, start.longitude!];
       const endPoint: [number, number] = [end.latitude!, end.longitude!];
+      const waypoints =
+        riverSliceFor(start.river, startPoint, endPoint) ??
+        RIVER_WAYPOINTS[`${start.id}-${end.id}`] ??
+        [];
+      const path: [number, number][] = [startPoint, ...waypoints, endPoint];
 
-      const geometry = riverGeometries[start.river];
-      const riverPath = geometry?.coordinates ?? [];
-      const path = riverSegmentBetween(riverPath, start, end);
-
-      if (!path || path.length < 2) continue;
-
-      // Outer white halo line.
       L.polyline(path, {
         color: "#ffffff",
         weight: mini ? 5 : 6,
@@ -397,8 +428,7 @@ export function RiverMap({
         interactive: false,
       }).addTo(group);
 
-      // Inner blue river-matching line.
-      const blueLine = L.polyline(path, {
+      L.polyline(path, {
         color: "#2E78AE",
         weight: mini ? 2 : 2.6,
         opacity: 0.9,
@@ -408,18 +438,22 @@ export function RiverMap({
       }).addTo(group);
 
       if (showFlowArrows) {
-        L.polylineDecorator(blueLine, {
-          patterns: [
-            {
-              offset: "25%",
-              repeat: "30%",
-              symbol: L.Symbol.arrowHead({
-                pixelSize: mini ? 10 : 12,
-                pathOptions: { fill: "#2E78AE" } as unknown as L.PathOptions,
-              }),
-            },
-          ],
-        }).addTo(group);
+        const midIdx = Math.floor(path.length / 2);
+        const p1 = path[midIdx - 1];
+        const p2 = path[midIdx];
+        const midpoint: [number, number] = [
+          (p1[0] + p2[0]) / 2,
+          (p1[1] + p2[1]) / 2,
+        ];
+        const angle = bearing(p1, p2) - 90;
+        const icon = L.divIcon({
+          className: "rv-flow-arrow",
+          html: `<span style="transform: rotate(${angle}deg)">➤</span>`,
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        });
+
+        L.marker(midpoint, { icon, interactive: false, keyboard: false }).addTo(group);
       }
     }
 
@@ -427,7 +461,6 @@ export function RiverMap({
     connectionLayerRef.current = group;
   }, [
     ready,
-    riverGeometries,
     connectionSignature,
     showConnections,
     showFlowArrows,
