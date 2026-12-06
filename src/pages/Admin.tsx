@@ -601,15 +601,6 @@ export function Admin() {
               <Upload className="h-3.5 w-3.5" /> Import data
             </button>
           )}
-          {tab === "waterquality" && (
-          <SectionCard
-            title="Water Quality Data Entry"
-            subtitle="Add monitoring records for all parameters"
-            icon={<Database className="h-4 w-4" />}
-          >
-            <WaterQualityGrid />
-          </SectionCard>
-        )}
 
         {tab === "rivers" && (
             <div className="flex flex-wrap gap-2">
