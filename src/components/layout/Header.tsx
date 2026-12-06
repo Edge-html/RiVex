@@ -103,12 +103,12 @@ function ProfileMenu() {
   if (!user) {
     return (
       <Link
-        to="/"
+        to="/login?redirect=/admin"
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
-        aria-label="Sign in to RiVex"
+        aria-label="Login as Admin"
       >
         <LogIn className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Sign in</span>
+        <span className="hidden sm:inline">Login as Admin</span>
       </Link>
     );
   }

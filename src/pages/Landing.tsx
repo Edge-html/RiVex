@@ -130,7 +130,7 @@ export function Landing() {
               one decision workspace.
             </h1>
             <p className="mt-4 max-w-md text-[13px] leading-relaxed text-brand-100/80">
-              RiVex turns historical TSS monitoring into a clear picture of compliance,
+              RiVex turns historical monitoring into a clear picture of compliance,
               spatial context, and correction priorities for the Kematu, Taplan, and Silway
               rivers.
             </p>
