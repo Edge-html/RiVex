@@ -103,6 +103,7 @@ export function calculateWaterQuality(
 }
 
 export function isParameterAvailable(parameterId: ParameterId): boolean {
+  if (parameterId === "tss") return true;
   const records = loadParameterRecords(parameterId);
   return records.some((r) => Object.keys(r.values).length > 0);
 }
