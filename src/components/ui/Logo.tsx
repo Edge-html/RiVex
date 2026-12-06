@@ -1,3 +1,4 @@
+import { Waves } from "lucide-react";
 import rivexLogo from "../../assets/rivex-logo.jpg";
 import { classNames } from "../../lib/format";
 
