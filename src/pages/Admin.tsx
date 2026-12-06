@@ -23,7 +23,7 @@ import { SegmentedControl } from "../components/ui/SelectField";
 import { ImportDataModal } from "../components/ui/ImportDataModal";
 import { EmptyState } from "../components/ui/EmptyState";
 import { useAuth, type AuthUser } from "../lib/auth";
-import { loadImportedRecords, clearImportedRecords } from "../lib/importData";
+import { loadImportedRecords, clearImportedRecords, loadParameterRecords, saveParameterRecord } from "../lib/importData";
 import {
   clearRiverOverrides,
   deleteRiverLocation,
@@ -32,9 +32,12 @@ import {
   saveRiverLocation,
   type RiverLocation,
 } from "../lib/riverRegistry";
+import { PARAMETERS } from "../data/parameters";
+import { RIVERS, type River, type ParameterId } from "../data/types";
+import { isParameterAvailable } from "../lib/waterQuality";
 import { formatCoordinate, formatNumber } from "../lib/format";
 
-type AdminTab = "data" | "rivers" | "users";
+type AdminTab = "data" | "waterquality" | "rivers" | "users";
 
 const TAB_OPTIONS = [
   { value: "data", label: "Data import" },
@@ -253,6 +256,170 @@ function AdminAccessDenied() {
   );
 }
 
+function WaterQualityGrid() {
+  const [river, setRiver] = useState<River>("Kematu");
+  const [year, setYear] = useState(2023);
+  const [paramId, setParamId] = useState<ParameterId>("do");
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  const [records, setRecords] = useState(() => loadParameterRecords(paramId));
+
+  useEffect(() => {
+    setRecords(loadParameterRecords(paramId));
+    setValues({});
+    setNotice("");
+  }, [paramId]);
+
+  const stations = Array.from({ length: 6 }, (_, i) => {
+    const num = i + 1;
+    const prefix = river === "Kematu" ? "K" : river === "Taplan" ? "T" : "S";
+    return `${prefix}${num}`;
+  });
+
+  const handleSave = () => {
+    const parsed: Record<string, number> = {};
+    for (const s of stations) {
+      const v = values[s]?.trim();
+      if (v !== undefined && v !== "") {
+        const n = Number(v);
+        if (!Number.isNaN(n) && n >= 0) {
+          parsed[s] = n;
+        }
+      }
+    }
+    if (Object.keys(parsed).length === 0) {
+      setNotice("No values entered. Nothing saved.");
+      return;
+    }
+    const record = {
+      river,
+      year,
+      provisional: true,
+      period: `${year} admin entry`,
+      values: parsed,
+    };
+    saveParameterRecord(paramId, record);
+    setRecords(loadParameterRecords(paramId));
+    setNotice(`Saved ${Object.keys(parsed).length} station value(s) for ${river} ${year}.`);
+  };
+
+  const param = PARAMETERS.find((p) => p.id === paramId)!;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label className="block">
+          <span className="filter-label">River</span>
+          <select
+            value={river}
+            onChange={(e) => setRiver(e.target.value as River)}
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[12.5px] text-slate-700 shadow-sm"
+          >
+            {RIVERS.map((r) => (
+              <option key={r} value={r}>{r} River</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="filter-label">Year</span>
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[12.5px] text-slate-700 shadow-sm"
+          >
+            {[2021, 2022, 2023, 2024, 2025].map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="filter-label">Parameter</span>
+          <select
+            value={paramId}
+            onChange={(e) => setParamId(e.target.value as ParameterId)}
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[12.5px] text-slate-700 shadow-sm"
+          >
+            {PARAMETERS.map((p) => (
+              <option key={p.id} value={p.id}>{p.short} · {p.name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <p className="mb-3 text-[11px] text-slate-500">
+          Guideline: {param.guidelineLabel}. Leave blank for no data.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                {stations.map((s) => (
+                  <th key={s} className="text-center">{s}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {stations.map((s) => (
+                  <td key={s} className="p-1">
+                    <input
+                      type="number"
+                      step="any"
+                      value={values[s] ?? ""}
+                      onChange={(e) => setValues((prev) => ({ ...prev, [s]: e.target.value }))}
+                      placeholder="—"
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-center text-[12px] tabular-nums text-slate-700 shadow-sm"
+                    />
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <button type="button" onClick={handleSave} className="btn-primary h-9 px-4 py-0 text-[11px]">
+            Save values
+          </button>
+          {notice && (
+            <span className="text-[10.5px] font-medium text-emerald-700">{notice}</span>
+          )}
+        </div>
+      </div>
+
+      {records.length > 0 && (
+        <SectionCard title="Saved records" subtitle={`${records.length} record(s) for ${param.short}`}>
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>River</th>
+                  <th>Year</th>
+                  <th>Stations</th>
+                  <th>Values</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((r, idx) => (
+                  <tr key={`${r.river}-${r.year}-${idx}`}>
+                    <td className="font-semibold text-slate-700">{r.river}</td>
+                    <td className="tabular-nums">{r.year}</td>
+                    <td className="tabular-nums">{Object.keys(r.values).length}</td>
+                    <td className="font-mono text-[10.5px] text-slate-500">
+                      {Object.entries(r.values)
+                        .map(([s, v]) => `${s} ${v}`)
+                        .join(" · ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      )}
+    </div>
+  );
+}
 export function Admin() {
   const { user, isAdmin, addViewer, deleteViewer, refreshUsers } = useAuth();
   const navigate = useNavigate();
@@ -434,7 +601,17 @@ export function Admin() {
               <Upload className="h-3.5 w-3.5" /> Import data
             </button>
           )}
-          {tab === "rivers" && (
+          {tab === "waterquality" && (
+          <SectionCard
+            title="Water Quality Data Entry"
+            subtitle="Add monitoring records for all parameters"
+            icon={<Database className="h-4 w-4" />}
+          >
+            <WaterQualityGrid />
+          </SectionCard>
+        )}
+
+        {tab === "rivers" && (
             <div className="flex flex-wrap gap-2">
               {rivers.some((river) => river.kind === "custom") || rivers.some((river) => river.updatedAt) ? (
                 <button
@@ -514,6 +691,16 @@ export function Admin() {
               Expected CSV columns: <code className="font-mono text-slate-700">river, year, station, tss</code>.
               Imported records are marked as provisional and do not overwrite verified DENR-EMB results.
             </div>
+          </SectionCard>
+        )}
+
+        {tab === "waterquality" && (
+          <SectionCard
+            title="Water Quality Data Entry"
+            subtitle="Add monitoring records for all parameters"
+            icon={<Database className="h-4 w-4" />}
+          >
+            <WaterQualityGrid />
           </SectionCard>
         )}
 
