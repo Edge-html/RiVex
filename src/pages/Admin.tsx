@@ -41,10 +41,10 @@ type AdminTab = "data" | "waterquality" | "rivers" | "users";
 
 const TAB_OPTIONS = [
   { value: "data", label: "Data import" },
+  { value: "waterquality", label: "Water Quality" },
   { value: "rivers", label: "River locations" },
   { value: "users", label: "User accounts" },
 ];
-
 function StatTile({
   label,
   value,
