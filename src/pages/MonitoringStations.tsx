@@ -35,7 +35,8 @@ import {
   YEARS,
   type RiverFilter,
 } from "../data";
-import { PARAMETERS } from "../data/parameters";
+import { PARAMETERS } from "../data/parameters"
+import { isParameterAvailable } from "../lib/waterQuality";
 import type { Severity, Station } from "../data/types";
 import {
   classNames,
@@ -53,13 +54,15 @@ const RIVER_OPTIONS = [
   { value: "Silway", label: "Silway River" },
 ];
 
-const PARAMETER_OPTIONS = PARAMETERS.map((parameter) => ({
-  value: parameter.id,
-  label: parameter.available
-    ? `${parameter.short} Â· ${parameter.name}`
-    : `${parameter.short} Â· No data in this build`,
-  disabled: !parameter.available,
-}));
+function getParameterOptions() {
+  return PARAMETERS.map((parameter) => ({
+    value: parameter.id,
+    label: isParameterAvailable(parameter.id)
+      ? `${parameter.short} · ${parameter.name}`
+      : `${parameter.short} · No data in this build`,
+    disabled: !isParameterAvailable(parameter.id),
+  }));
+}
 
 const COMPLIANCE_OPTIONS = [
   { value: "All Stations", label: "All stations" },
@@ -354,7 +357,7 @@ export function MonitoringStations() {
               onChange={(value) => setYear(Number(value))}
               options={yearOptions}
             />
-            <SelectField label="Parameter" value={parameter} onChange={setParameter} options={PARAMETER_OPTIONS} />
+            <SelectField label="Parameter" value={parameter} onChange={setParameter} options={getParameterOptions()} />
             <SelectField label="Compliance" value={compliance} onChange={setCompliance} options={COMPLIANCE_OPTIONS} />
             <SelectField label="Severity" value={severity} onChange={setSeverity} options={SEVERITY_OPTIONS} />
             <label className="block">

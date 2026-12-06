@@ -40,7 +40,8 @@ import { SectionCard } from "../components/ui/SectionCard";
 import { ChartTooltip } from "../components/charts/ChartBits";
 import { RiverMap } from "../components/map/RiverMap";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PARAMETERS } from "../data/parameters";
+import { PARAMETERS } from "../data/parameters"
+import { isParameterAvailable } from "../lib/waterQuality";
 import {
   buildOptimization,
   filterObservations,
@@ -65,13 +66,15 @@ import { trackEvent } from "../lib/firebase";
 
 const CAPACITY_PRESETS = [0, 25, 50, 75, 100];
 
-const PARAMETER_OPTIONS = PARAMETERS.map((parameter) => ({
-  value: parameter.id,
-  label: parameter.available
-    ? `${parameter.short} Â· ${parameter.name}`
-    : `${parameter.short} Â· No data in this build`,
-  disabled: !parameter.available,
-}));
+function getParameterOptions() {
+  return PARAMETERS.map((parameter) => ({
+    value: parameter.id,
+    label: isParameterAvailable(parameter.id)
+      ? `${parameter.short} · ${parameter.name}`
+      : `${parameter.short} · No data in this build`,
+    disabled: !isParameterAvailable(parameter.id),
+  }));
+}
 
 interface SavedScenario {
   id: string;
@@ -377,7 +380,7 @@ export function Simulator() {
             label="Water quality parameter"
             value={parameter}
             onChange={setParameter}
-            options={PARAMETER_OPTIONS}
+            options={getParameterOptions()}
           />
           <div>
             <span className="filter-label">

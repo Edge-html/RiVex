@@ -33,7 +33,8 @@ import { SelectField } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { SectionCard } from "../components/ui/SectionCard";
 import { ChartTooltip } from "../components/charts/ChartBits";
-import { PARAMETERS } from "../data/parameters";
+import { PARAMETERS } from "../data/parameters"
+import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
   filterObservations,
@@ -61,13 +62,15 @@ const RIVER_OPTIONS = [
   { value: "Silway", label: "Silway River" },
 ];
 
-const PARAMETER_OPTIONS = PARAMETERS.map((parameter) => ({
-  value: parameter.id,
-  label: parameter.available
-    ? `${parameter.short} Â· ${parameter.name}`
-    : `${parameter.short} Â· No data in this build`,
-  disabled: !parameter.available,
-}));
+function getParameterOptions() {
+  return PARAMETERS.map((parameter) => ({
+    value: parameter.id,
+    label: isParameterAvailable(parameter.id)
+      ? `${parameter.short} · ${parameter.name}`
+      : `${parameter.short} · No data in this build`,
+    disabled: !isParameterAvailable(parameter.id),
+  }));
+}
 
 const EXCLUDED_FROM_RANKING = new Set(["Compliant", "No Data"]);
 
@@ -222,7 +225,7 @@ export function CorrectionPriorities() {
               label="Water quality parameter"
               value={parameter}
               onChange={setParameter}
-              options={PARAMETER_OPTIONS}
+              options={getParameterOptions()}
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">

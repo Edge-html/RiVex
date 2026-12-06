@@ -1,6 +1,43 @@
-import { RIVERS, type AnnualRecord, type River } from "../data/types";
+import { RIVERS, type AnnualRecord, type ParameterId, type River } from "../data/types";
 
 const STORAGE_KEY = "rivex_imported_records";
+const PARAM_STORAGE_KEY = "rivex_param_records";
+
+export function loadParameterRecords(parameterId: ParameterId): AnnualRecord[] {
+  if (parameterId === "tss") return loadImportedRecords();
+  try {
+    const raw = localStorage.getItem(PARAM_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Record<string, AnnualRecord[]>;
+    return Array.isArray(parsed?.[parameterId]) ? parsed[parameterId] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveParameterRecord(parameterId: ParameterId, record: AnnualRecord): void {
+  if (parameterId === "tss") {
+    saveImportedRecords([record]);
+    return;
+  }
+  try {
+    const raw = localStorage.getItem(PARAM_STORAGE_KEY);
+    const parsed: Record<string, AnnualRecord[]> = raw ? JSON.parse(raw) : {};
+    const existing = Array.isArray(parsed[parameterId]) ? parsed[parameterId] : [];
+    const key = `${record.river}-${record.year}`;
+    const map = new Map<string, AnnualRecord>();
+    for (const r of existing) map.set(`${r.river}-${r.year}`, r);
+    const prev = map.get(key);
+    map.set(key, {
+      ...record,
+      values: { ...(prev?.values ?? {}), ...record.values },
+    });
+    parsed[parameterId] = Array.from(map.values());
+    localStorage.setItem(PARAM_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function loadImportedRecords(): AnnualRecord[] {
   try {

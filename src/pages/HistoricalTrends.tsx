@@ -34,7 +34,8 @@ import { SelectField, SegmentedControl } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { SectionCard } from "../components/ui/SectionCard";
 import { ChartTooltip } from "../components/charts/ChartBits";
-import { PARAMETERS } from "../data/parameters";
+import { PARAMETERS } from "../data/parameters"
+import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
   getObservation,
@@ -65,13 +66,15 @@ const RIVER_OPTIONS = [
   { value: "Silway", label: "Silway River" },
 ];
 
-const PARAMETER_OPTIONS = PARAMETERS.map((parameter) => ({
-  value: parameter.id,
-  label: parameter.available
-    ? `${parameter.short} Â· ${parameter.name}`
-    : `${parameter.short} Â· No data in this build`,
-  disabled: !parameter.available,
-}));
+function getParameterOptions() {
+  return PARAMETERS.map((parameter) => ({
+    value: parameter.id,
+    label: isParameterAvailable(parameter.id)
+      ? `${parameter.short} · ${parameter.name}`
+      : `${parameter.short} · No data in this build`,
+    disabled: !isParameterAvailable(parameter.id),
+  }));
+}
 
 const COMPARE_COLORS = ["#2E78AE", "#0F9F7A", "#F97316", "#9333EA"];
 
@@ -348,7 +351,7 @@ export function HistoricalTrends() {
             options={stationOptions}
             className="lg:col-span-2"
           />
-          <SelectField label="Parameter" value={parameter} onChange={setParameter} options={PARAMETER_OPTIONS} />
+          <SelectField label="Parameter" value={parameter} onChange={setParameter} options={getParameterOptions()} />
           <SelectField
             label="From year"
             value={String(fromYear)}

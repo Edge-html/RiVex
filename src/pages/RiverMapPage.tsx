@@ -22,7 +22,8 @@ import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { Modal } from "../components/ui/Modal";
 import { RiverMap, type MapType, type MapValueMode } from "../components/map/RiverMap";
 import { StationDetail } from "../components/station/StationDetail";
-import { PARAMETERS } from "../data/parameters";
+import { PARAMETERS } from "../data/parameters"
+import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
   filterObservations,
@@ -49,13 +50,15 @@ const RIVER_OPTIONS = [
   { value: "Silway", label: "Silway River" },
 ];
 
-const PARAMETER_OPTIONS = PARAMETERS.map((parameter) => ({
-  value: parameter.id,
-  label: parameter.available
-    ? `${parameter.short} Â· ${parameter.name}`
-    : `${parameter.short} Â· No data in this build`,
-  disabled: !parameter.available,
-}));
+function getParameterOptions() {
+  return PARAMETERS.map((parameter) => ({
+    value: parameter.id,
+    label: isParameterAvailable(parameter.id)
+      ? `${parameter.short} · ${parameter.name}`
+      : `${parameter.short} · No data in this build`,
+    disabled: !isParameterAvailable(parameter.id),
+  }));
+}
 
 const COMPLIANCE_OPTIONS = [
   { value: "All Stations", label: "All stations" },
@@ -308,7 +311,7 @@ export function RiverMapPage() {
             label="Parameter"
             value={parameter}
             onChange={setParameter}
-            options={PARAMETER_OPTIONS}
+            options={getParameterOptions()}
           />
           <SelectField
             label="Display value"
