@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+ï»¿import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -340,7 +340,7 @@ function WaterQualityGrid() {
             className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[12.5px] text-slate-700 shadow-sm"
           >
             {PARAMETERS.map((p) => (
-              <option key={p.id} value={p.id}>{p.short} · {p.name}</option>
+              <option key={p.id} value={p.id}>{p.short} Â· {p.name}</option>
             ))}
           </select>
         </label>
@@ -368,7 +368,7 @@ function WaterQualityGrid() {
                       step="any"
                       value={values[s] ?? ""}
                       onChange={(e) => setValues((prev) => ({ ...prev, [s]: e.target.value }))}
-                      placeholder="—"
+                      placeholder="Â·"
                       className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-center text-[12px] tabular-nums text-slate-700 shadow-sm"
                     />
                   </td>
@@ -408,7 +408,7 @@ function WaterQualityGrid() {
                     <td className="font-mono text-[10.5px] text-slate-500">
                       {Object.entries(r.values)
                         .map(([s, v]) => `${s} ${v}`)
-                        .join(" · ")}
+                        .join(" Â· ")}
                     </td>
                   </tr>
                 ))}

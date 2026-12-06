@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+ï»¿import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -62,8 +62,8 @@ function getParameterOptions() {
   return PARAMETERS.map((parameter) => ({
     value: parameter.id,
     label: isParameterAvailable(parameter.id)
-      ? `${parameter.short} · ${parameter.name}`
-      : `${parameter.short} · No data in this build`,
+      ? `${parameter.short} Â· ${parameter.name}`
+      : `${parameter.short} Â· No data in this build`,
     disabled: !isParameterAvailable(parameter.id),
   }));
 }

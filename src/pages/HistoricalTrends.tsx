@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+ï»¿import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Bar,
@@ -70,8 +70,8 @@ function getParameterOptions() {
   return PARAMETERS.map((parameter) => ({
     value: parameter.id,
     label: isParameterAvailable(parameter.id)
-      ? `${parameter.short} · ${parameter.name}`
-      : `${parameter.short} · No data in this build`,
+      ? `${parameter.short} Â· ${parameter.name}`
+      : `${parameter.short} Â· No data in this build`,
     disabled: !isParameterAvailable(parameter.id),
   }));
 }
