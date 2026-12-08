@@ -2,7 +2,9 @@ import type { Parameter } from "./types";
 
 /**
  * Guideline values adopted in the study (DENR-EMB Region XII).
- * TSS is the only parameter with a finalized, published dataset in this build.
+ * TSS plus the six nutrient/physicochemical parameters in the study workbook
+ * have finalized datasets in this build. Supplementary parameters remain
+ * unavailable until records are imported.
  */
 export const PARAMETERS: Parameter[] = [
   {
@@ -27,7 +29,7 @@ export const PARAMETERS: Parameter[] = [
     type: "min",
     min: 5,
     primary: true,
-    available: false,
+    available: true,
     description:
       "Dissolved oxygen available for aquatic life. Values below the guideline may indicate organic pollution.",
     guidelineLabel: "Minimum 5 mg/L",
@@ -41,7 +43,7 @@ export const PARAMETERS: Parameter[] = [
     type: "max",
     max: 7,
     primary: true,
-    available: false,
+    available: true,
     description:
       "Oxygen consumed by microbes while decomposing organic matter. High BOD values may point to wastewater inputs.",
     guidelineLabel: "Maximum 7 mg/L",
@@ -56,7 +58,7 @@ export const PARAMETERS: Parameter[] = [
     min: 6.5,
     max: 9,
     primary: true,
-    available: false,
+    available: true,
     description:
       "Acidity or alkalinity of the water. Abnormal values can indicate discharges affecting water chemistry.",
     guidelineLabel: "6.5 – 9.0",
@@ -71,7 +73,7 @@ export const PARAMETERS: Parameter[] = [
     min: 25,
     max: 31,
     primary: true,
-    available: false,
+    available: true,
     description:
       "Water temperature. Values outside the range can be associated with thermal discharges or changes in riparian cover.",
     guidelineLabel: "25 – 31 °C",
@@ -85,7 +87,7 @@ export const PARAMETERS: Parameter[] = [
     type: "max",
     max: 7,
     primary: true,
-    available: false,
+    available: true,
     description:
       "A nutrient commonly linked to agricultural runoff and wastewater. Elevated nitrate can contribute to eutrophication.",
     guidelineLabel: "Maximum 7 mg/L",
@@ -99,7 +101,7 @@ export const PARAMETERS: Parameter[] = [
     type: "max",
     max: 0.5,
     primary: true,
-    available: false,
+    available: true,
     description:
       "A nutrient associated with fertilizer use and wastewater. Elevated phosphate can promote algal growth.",
     guidelineLabel: "Maximum 0.5 mg/L",

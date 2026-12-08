@@ -50,8 +50,8 @@ function getStationValue(stationId: string, observations: Observation[]): Observ
 function markerValue(observation: Observation | null, mode: MapValueMode): string {
   if (!observation) return "No Available Data";
   if (mode === "normalized") return formatNormalized(observation.normalizedViolation);
-  if (mode === "recorded") return `${formatNumber(observation.recordedValue, 2)} mg/L`;
-  return `${formatNumber(observation.requiredCorrection, 2)} mg/L`;
+  if (mode === "recorded") return `${formatNumber(observation.recordedValue, 2)} ${observation.unit}`;
+  return `${formatNumber(observation.requiredCorrection, 2)} ${observation.unit}`;
 }
 
 function buildMarkerIcon(
@@ -71,9 +71,7 @@ function buildMarkerIcon(
   if (options.showStationIds) labelParts.push(station.id);
   if (options.showValues) {
     const value = markerValue(observation, options.valueMode);
-    labelParts.push(
-      options.valueMode === "normalized" ? value : value.replace(" mg/L", ""),
-    );
+    labelParts.push(options.valueMode === "normalized" ? value : value.split(" ")[0]);
   }
 
   const label = labelParts.length
@@ -360,7 +358,9 @@ export function RiverMap({
 
       marker.bindTooltip(
         `<strong>${station.id}</strong> · ${station.river} River<br/><span style="color:#64758b">${
-          observation ? `${formatNumber(observation.recordedValue, 2)} mg/L TSS` : "No available data"
+          observation
+            ? `${formatNumber(observation.recordedValue, 2)} ${observation.unit} ${observation.parameter === "tss" ? "TSS" : ""}`.trim()
+            : "No available data"
         }</span>`,
         { direction: "top", offset: [0, -12], opacity: 1, className: "rv-tooltip" },
       );
@@ -520,7 +520,7 @@ export function MapLegend({ river }: { river: RiverFilter }) {
     <div className="absolute bottom-3 left-3 z-[600] w-[196px] overflow-hidden rounded-lg border border-white/80 bg-white/90 shadow-md backdrop-blur">
       <div className="flex items-center justify-between border-b border-slate-100 px-2 py-1.5">
         <span className="text-[8.5px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-          TSS severity
+          Normalized severity
         </span>
         <span className="text-[7.5px] font-medium uppercase tracking-wide text-brand-500">
           {river === "All Rivers" ? "All rivers" : river}

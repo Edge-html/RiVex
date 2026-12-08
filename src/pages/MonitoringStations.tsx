@@ -35,9 +35,9 @@ import {
   YEARS,
   type RiverFilter,
 } from "../data";
-import { PARAMETERS } from "../data/parameters"
+import { getParameter, PARAMETERS } from "../data/parameters"
 import { isParameterAvailable } from "../lib/waterQuality";
-import type { Severity, Station } from "../data/types";
+import type { ParameterId, Severity, Station } from "../data/types";
 import {
   classNames,
   downloadCsv,
@@ -105,7 +105,8 @@ export function MonitoringStations() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [river, setRiver] = useState<RiverFilter>(ALL_RIVERS);
   const [year, setYear] = useState(2023);
-  const [parameter, setParameter] = useState("tss");
+  const [parameter, setParameter] = useState<ParameterId>("tss");
+  const activeParameter = getParameter(parameter);
   const [compliance, setCompliance] = useState("All Stations");
   const [severity, setSeverity] = useState("All Levels");
   const [query, setQuery] = useState("");
@@ -134,7 +135,7 @@ export function MonitoringStations() {
   }, [searchParams]);
 
   const observations = useMemo(
-    () => filterObservations({ river, year, parameter: parameter as "tss" }),
+    () => filterObservations({ river, year, parameter }),
     [river, year, parameter],
   );
 
@@ -207,7 +208,7 @@ export function MonitoringStations() {
   const pageRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const selectedStation = selectedStationId ? getStationById(selectedStationId) : undefined;
-  const selectedObservation = selectedStation ? getObservation(selectedStation.id, year) : null;
+  const selectedObservation = selectedStation ? getObservation(selectedStation.id, year, parameter) : null;
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -226,7 +227,7 @@ export function MonitoringStations() {
   const handleRiverChange = (value: string) => {
     const nextRiver = value as RiverFilter;
     setRiver(nextRiver);
-    const available = getAvailableYears(nextRiver);
+    const available = getAvailableYears(nextRiver, parameter);
     if (!available.includes(year)) {
       setYear(available.includes(2023) ? 2023 : available[available.length - 1] ?? 2023);
     }
@@ -243,11 +244,11 @@ export function MonitoringStations() {
         "Longitude",
         "Year",
         "Parameter",
-        "Recorded value (mg/L)",
-        "Guideline (mg/L)",
-        "Violation (mg/L)",
+        `Recorded value (${activeParameter.unit})`,
+        `Guideline (${activeParameter.unit})`,
+        `Violation (${activeParameter.unit})`,
         "Normalized violation",
-        "Required correction (mg/L)",
+        `Required correction (${activeParameter.unit})`,
         "Compliance",
         "Severity",
       ],
@@ -262,9 +263,9 @@ export function MonitoringStations() {
         row.station.latitude ?? "",
         row.station.longitude ?? "",
         year,
-        "TSS",
+        activeParameter.short,
         row.recorded ?? "",
-        80,
+        observation?.guideline ?? "",
         observation?.violationMagnitude ?? "",
         row.normalized === null ? "" : formatNormalized(row.normalized),
         row.correction ?? "",
@@ -279,7 +280,7 @@ export function MonitoringStations() {
   const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
-    disabled: !getAvailableYears(river).includes(value),
+    disabled: !getAvailableYears(river, parameter).includes(value),
   }));
 
   const totalStations = getStations(river).length;
@@ -291,7 +292,7 @@ export function MonitoringStations() {
         compact
         eyebrow="Station registry · Region XII"
         title="Monitoring Stations"
-        description="Review station records, coordinate verification, and monitoring results. Every record is tied to a river, year, and precomputed TSS guideline analysis."
+        description={`Review station records, coordinate verification, and monitoring results. Every record is tied to a river, year, and precomputed ${activeParameter.short} guideline analysis.`}
       />
 
       <PageBody className="space-y-4">
@@ -300,7 +301,7 @@ export function MonitoringStations() {
           label="Total monitoring stations"
           value={totalStations}
           unit="stations"
-          hint={`${observations.length} have TSS data in ${year}`}
+          hint={`${observations.length} have ${activeParameter.short} data in ${year}`}
           icon={MapPin}
           tone="brand"
         />
@@ -316,7 +317,7 @@ export function MonitoringStations() {
           label="Noncompliant stations"
           value={summary.noncompliant}
           unit="stations"
-          hint={summary.noncompliant === 0 ? "No guideline violations" : "Above the 80 mg/L TSS guideline"}
+          hint={summary.noncompliant === 0 ? "No guideline violations" : `Outside the ${activeParameter.guidelineLabel} guideline`}
           icon={AlertTriangle}
           tone="red"
         />
@@ -339,7 +340,7 @@ export function MonitoringStations() {
             <div>
               <h2 className="card-title">Station records</h2>
               <p className="mt-0.5 text-[10.5px] text-slate-500">
-                {year} TSS monitoring results · {river === ALL_RIVERS ? "all rivers" : river}
+                {year} {activeParameter.short} monitoring results · {river === ALL_RIVERS ? "all rivers" : river}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -357,7 +358,7 @@ export function MonitoringStations() {
               onChange={(value) => setYear(Number(value))}
               options={yearOptions}
             />
-            <SelectField label="Parameter" value={parameter} onChange={setParameter} options={getParameterOptions()} />
+            <SelectField label="Parameter" value={parameter} onChange={(value) => setParameter(value as ParameterId)} options={getParameterOptions()} />
             <SelectField label="Compliance" value={compliance} onChange={setCompliance} options={COMPLIANCE_OPTIONS} />
             <SelectField label="Severity" value={severity} onChange={setSeverity} options={SEVERITY_OPTIONS} />
             <label className="block">
@@ -403,7 +404,7 @@ export function MonitoringStations() {
                 </th>
                 <th>
                   <button type="button" onClick={() => handleSort("correction")} className="inline-flex items-center gap-1 hover:text-brand-600">
-                    Required reduction <ArrowUpDown className="h-2.5 w-2.5 opacity-60" />
+                    Required correction <ArrowUpDown className="h-2.5 w-2.5 opacity-60" />
                   </button>
                 </th>
                 <th>
@@ -464,7 +465,7 @@ export function MonitoringStations() {
                     </td>
                     <td className="font-semibold tabular-nums text-slate-700">
                       {row.recorded !== null ? formatNumber(row.recorded, 3) : "—"}
-                      {row.recorded !== null && <span className="ml-0.5 text-[8.5px] font-medium text-slate-400">mg/L</span>}
+                      {row.recorded !== null && <span className="ml-0.5 text-[8.5px] font-medium text-slate-400">{activeParameter.unit}</span>}
                     </td>
                     <td className="tabular-nums text-slate-500">
                       {observation ? formatNumber(observation.violationMagnitude, 3) : "—"}

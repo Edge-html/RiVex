@@ -48,14 +48,20 @@ export interface Observation {
   stationNumber: number;
   river: River;
   year: number;
+  parameter: ParameterId;
+  unit: string;
   recordedValue: number;
+  /** Representative numeric guideline (upper bound where defined). */
   guideline: number;
+  guidelineLabel: string;
+  guidelineMin: number | null;
+  guidelineMax: number | null;
   violationMagnitude: number;
   normalizedViolation: number;
   compliance: "Compliant" | "Noncompliant" | "No Data";
   severity: Severity;
   requiredCorrection: number;
-  correctionDirection: "Decrease" | "None";
+  correctionDirection: "Decrease" | "Increase" | "None";
   targetValue: number;
   provisional: boolean;
   period: string;
@@ -66,8 +72,12 @@ export interface AnnualRecord {
   year: number;
   provisional: boolean;
   period: string;
-  /** Raw TSS values in mg/L, keyed by station ID. */
+  /** Recorded values in the parameter's unit, keyed by station ID. */
   values: Record<string, number>;
+  /** Minimum required correction magnitudes, precomputed where available. */
+  corrections?: Record<string, number>;
+  /** Normalized violation values, precomputed where available. */
+  normalized?: Record<string, number>;
 }
 
 export interface StationYearRecord {

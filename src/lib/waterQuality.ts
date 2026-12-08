@@ -1,5 +1,6 @@
 import type { ParameterId } from "../data/types";
 import { getParameter } from "../data/parameters";
+import { hasBaseRecords } from "../data/parameterRecords";
 import { loadParameterRecords } from "./importData";
 
 export interface WaterQualityCalc {
@@ -103,7 +104,7 @@ export function calculateWaterQuality(
 }
 
 export function isParameterAvailable(parameterId: ParameterId): boolean {
-  if (parameterId === "tss") return true;
+  if (hasBaseRecords(parameterId)) return true;
   const records = loadParameterRecords(parameterId);
   return records.some((r) => Object.keys(r.values).length > 0);
 }

@@ -34,7 +34,7 @@ import { SelectField, SegmentedControl } from "../components/ui/SelectField";
 import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { SectionCard } from "../components/ui/SectionCard";
 import { ChartTooltip } from "../components/charts/ChartBits";
-import { PARAMETERS } from "../data/parameters"
+import { getParameter, PARAMETERS } from "../data/parameters"
 import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
@@ -49,7 +49,7 @@ import {
   YEARS,
   type RiverFilter,
 } from "../data";
-import type { Observation, River } from "../data/types";
+import type { Observation, ParameterId, River } from "../data/types";
 import {
   classNames,
   downloadCsv,
@@ -121,7 +121,12 @@ export function HistoricalTrends() {
 
   const [river, setRiver] = useState<RiverFilter>(initialRiver);
   const [stationId, setStationId] = useState(defaultStation.id);
-  const [parameter, setParameter] = useState("tss");
+  const [parameter, setParameter] = useState<ParameterId>("tss");
+  const activeParameter = getParameter(parameter);
+  const guidelineValue =
+    activeParameter.type === "range"
+      ? null
+      : activeParameter.max ?? activeParameter.min ?? null;
   const [fromYear, setFromYear] = useState(2021);
   const [toYear, setToYear] = useState(
     Number.isFinite(yearParam) && YEARS.includes(yearParam)
@@ -153,8 +158,14 @@ export function HistoricalTrends() {
 
   const station = getStationById(stationId) ?? STATIONS[0];
   const series = useMemo(
-    () => getStationSeries(station.id, Math.min(fromYear, toYear), Math.max(fromYear, toYear)),
-    [station.id, fromYear, toYear],
+    () =>
+      getStationSeries(
+        station.id,
+        Math.min(fromYear, toYear),
+        Math.max(fromYear, toYear),
+        parameter,
+      ),
+    [station.id, fromYear, toYear, parameter],
   );
 
   const validYears = availableYearsInRange(series);
@@ -169,9 +180,9 @@ export function HistoricalTrends() {
   }));
 
   const latest = validYears.length
-    ? getObservation(station.id, validYears[validYears.length - 1])
+    ? getObservation(station.id, validYears[validYears.length - 1], parameter)
     : null;
-  const first = validYears.length ? getObservation(station.id, validYears[0]) : null;
+  const first = validYears.length ? getObservation(station.id, validYears[0], parameter) : null;
   const highest = series.reduce<Observation | null>(
     (current, point) =>
       point.observation &&
@@ -184,13 +195,14 @@ export function HistoricalTrends() {
     validYears.length === 0
       ? 0
       : validYears.reduce(
-          (sum, year) => sum + (getObservation(station.id, year)?.normalizedViolation ?? 0),
+          (sum, year) => sum + (getObservation(station.id, year, parameter)?.normalizedViolation ?? 0),
           0,
         ) / validYears.length;
   const interpretation = getTrendInterpretation(
     station.id,
     Math.min(fromYear, toYear),
     Math.max(fromYear, toYear),
+    parameter,
   );
 
   const changePercent =
@@ -207,7 +219,7 @@ export function HistoricalTrends() {
   const compareData = series.map(({ year }) => {
     const row: Record<string, string | number | null> = { year: String(year) };
     for (const id of activeCompareIds) {
-      row[id] = getObservation(id, year)?.normalizedViolation ?? null;
+      row[id] = getObservation(id, year, parameter)?.normalizedViolation ?? null;
     }
     return row;
   });
@@ -260,11 +272,11 @@ export function HistoricalTrends() {
         "Station ID",
         "Year",
         "Parameter",
-        "Recorded value (mg/L)",
-        "Guideline (mg/L)",
-        "Violation magnitude (mg/L)",
+        `Recorded value (${activeParameter.unit})`,
+        `Guideline (${activeParameter.unit})`,
+        `Violation magnitude (${activeParameter.unit})`,
         "Normalized violation",
-        "Required correction (mg/L)",
+        `Required correction (${activeParameter.unit})`,
         "Compliance",
         "Severity",
         "Provisional",
@@ -277,9 +289,9 @@ export function HistoricalTrends() {
         station.river,
         station.id,
         point.year,
-        "TSS",
+        activeParameter.short,
         observation?.recordedValue ?? "",
-        80,
+        observation?.guideline ?? "",
         observation?.violationMagnitude ?? "",
         observation ? formatNormalized(observation.normalizedViolation) : "",
         observation?.requiredCorrection ?? "",
@@ -351,7 +363,7 @@ export function HistoricalTrends() {
             options={stationOptions}
             className="lg:col-span-2"
           />
-          <SelectField label="Parameter" value={parameter} onChange={setParameter} options={getParameterOptions()} />
+          <SelectField label="Parameter" value={parameter} onChange={(value) => setParameter(value as ParameterId)} options={getParameterOptions()} />
           <SelectField
             label="From year"
             value={String(fromYear)}
@@ -392,13 +404,13 @@ export function HistoricalTrends() {
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="stat-card">
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-            Latest recorded TSS
+            Latest recorded {activeParameter.short}
           </p>
           <div className="mt-1.5 flex items-baseline gap-1">
             <span className="font-display text-[24px] font-semibold text-ink">
               {latest ? formatNumber(latest.recordedValue, 2) : "—"}
             </span>
-            <span className="text-[10px] text-slate-400">mg/L</span>
+            <span className="text-[10px] text-slate-400">{activeParameter.unit}</span>
           </div>
           <div className="mt-1.5 flex items-center gap-1.5">
             {latest ? <SeverityBadge severity={latest.severity} /> : null}
@@ -439,10 +451,10 @@ export function HistoricalTrends() {
             <span className="font-display text-[24px] font-semibold text-ink">
               {latest ? formatNumber(latest.requiredCorrection, 2) : "—"}
             </span>
-            <span className="text-[10px] text-slate-400">mg/L</span>
+            <span className="text-[10px] text-slate-400">{activeParameter.unit}</span>
           </div>
           <p className="mt-1.5 text-[9.5px] text-slate-400">
-            {latest ? `${latest.year} · target ${latest.targetValue} mg/L` : "No available records"}
+            {latest ? `${latest.year} · target ${formatNumber(latest.targetValue, 3)} ${activeParameter.unit}` : "No available records"}
           </p>
         </div>
       </section>
@@ -450,7 +462,7 @@ export function HistoricalTrends() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <SectionCard
           className="xl:col-span-8"
-          title={`${station.id} · ${station.river} River — TSS trend`}
+          title={`${station.id} · ${station.river} River — ${activeParameter.short} trend`}
           subtitle={`${Math.min(fromYear, toYear)}–${Math.max(fromYear, toYear)} monitoring series`}
           icon={<LineChartIcon className="h-4 w-4" />}
           action={
@@ -470,12 +482,12 @@ export function HistoricalTrends() {
             <div className="mb-1 flex items-center justify-between text-[9.5px] text-slate-400">
               <span>
                 {chartMode === "recorded"
-                  ? "Recorded TSS concentration vs. guideline"
+                  ? `Recorded ${activeParameter.short} value vs. guideline`
                   : chartMode === "normalized"
                     ? "Normalized violation (0 = compliant)"
-                    : "Minimum required TSS correction"}
+                    : `Minimum required ${activeParameter.short} correction`}
               </span>
-              <span>{chartMode === "normalized" ? "dimensionless" : "mg/L"}</span>
+              <span>{chartMode === "normalized" ? "dimensionless" : activeParameter.unit}</span>
             </div>
 
             {chartMode === "recorded" && (
@@ -487,7 +499,7 @@ export function HistoricalTrends() {
                   <Tooltip
                     content={
                       <ChartTooltip
-                        unit="mg/L"
+                        unit={activeParameter.unit}
                         digits={2}
                         extra={(payload) => (
                           <div className="space-y-0.5 text-[9.5px] text-slate-500">
@@ -499,17 +511,19 @@ export function HistoricalTrends() {
                     }
                     cursor={{ stroke: "#2E78AE", strokeOpacity: 0.18 }}
                   />
-                  <ReferenceLine
-                    y={80}
-                    stroke="#E11D48"
-                    strokeDasharray="5 4"
-                    strokeWidth={1.2}
-                    label={{ value: "80 mg/L", position: "insideBottomRight", fill: "#be123c", fontSize: 9, fontWeight: 600 }}
-                  />
+                  {guidelineValue !== null && (
+                    <ReferenceLine
+                      y={guidelineValue}
+                      stroke="#E11D48"
+                      strokeDasharray="5 4"
+                      strokeWidth={1.2}
+                      label={{ value: activeParameter.guidelineLabel, position: "insideBottomRight", fill: "#be123c", fontSize: 9, fontWeight: 600 }}
+                    />
+                  )}
                   <Line
                     type="linear"
                     dataKey="recorded"
-                    name="Recorded TSS"
+                    name={`Recorded ${activeParameter.short}`}
                     stroke="#2E78AE"
                     strokeWidth={2.4}
                     connectNulls={false}
@@ -532,7 +546,7 @@ export function HistoricalTrends() {
                         digits={3}
                         extra={(payload) => (
                           <p className="text-[9.5px] text-slate-500">
-                            Recorded: <strong className="text-slate-700">{Number(payload.recorded).toFixed(2)} mg/L</strong>
+                            Recorded: <strong className="text-slate-700">{Number(payload.recorded).toFixed(2)} {activeParameter.unit}</strong>
                           </p>
                         )}
                       />
@@ -566,7 +580,7 @@ export function HistoricalTrends() {
                   <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fontSize: 10.5, fill: "#708699" }} dy={4} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#8a9bab" }} width={46} />
                   <Tooltip
-                    content={<ChartTooltip unit="mg/L" digits={2} valueLabel="Required correction" />}
+                    content={<ChartTooltip unit={activeParameter.unit} digits={2} valueLabel="Required correction" />}
                     cursor={{ fill: "rgba(46,120,174,0.05)" }}
                   />
                   <Bar dataKey="correction" name="Required correction" radius={[5, 5, 0, 0]} maxBarSize={46}>
@@ -625,9 +639,9 @@ export function HistoricalTrends() {
               </p>
               <p className="mt-1 text-[10px] leading-relaxed opacity-80">
                 {interpretation.direction === "Declining"
-                  ? "TSS concentrations and normalized violations are lower than at the start of the selected range."
+                  ? `${activeParameter.short} values and normalized violations are lower than at the start of the selected range.`
                   : interpretation.direction === "Rising"
-                    ? "TSS concentrations and normalized violations increased over the selected range."
+                    ? `${activeParameter.short} values and normalized violations increased over the selected range.`
                     : interpretation.direction === "Stable"
                       ? "No meaningful change was detected across the available records."
                       : "At least two valid records are required to evaluate a trend."}
@@ -639,9 +653,9 @@ export function HistoricalTrends() {
             {first && latest ? (
               <>
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[10.5px]">
-                  <span className="text-slate-500">Recorded TSS</span>
+                  <span className="text-slate-500">Recorded {activeParameter.short}</span>
                   <span className="font-semibold text-slate-700">
-                    {formatNumber(first.recordedValue, 2)} → {formatNumber(latest.recordedValue, 2)} mg/L
+                    {formatNumber(first.recordedValue, 2)} → {formatNumber(latest.recordedValue, 2)} {activeParameter.unit}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[10.5px]">
@@ -678,12 +692,12 @@ export function HistoricalTrends() {
 
           <p className="mt-3 border-t border-slate-100 pt-2.5 text-[10px] leading-relaxed text-slate-500">
             {first && latest
-              ? `The recorded TSS concentration ${latest.recordedValue < first.recordedValue ? "decreased" : latest.recordedValue > first.recordedValue ? "increased" : "remained stable"} from ${formatNumber(first.recordedValue, 2)} mg/L in ${first.year} to ${formatNumber(latest.recordedValue, 2)} mg/L in ${latest.year}. The normalized violation changed from ${formatNormalized(first.normalizedViolation)} to ${formatNormalized(latest.normalizedViolation)}. ${latest.normalizedViolation === 0 ? `The ${latest.year} result meets the adopted 80 mg/L guideline.` : `The ${latest.year} result remains above the adopted 80 mg/L guideline.`}`
+              ? `The recorded ${activeParameter.short} value ${latest.recordedValue < first.recordedValue ? "decreased" : latest.recordedValue > first.recordedValue ? "increased" : "remained stable"} from ${formatNumber(first.recordedValue, 2)} ${activeParameter.unit} in ${first.year} to ${formatNumber(latest.recordedValue, 2)} ${activeParameter.unit} in ${latest.year}. The normalized violation changed from ${formatNormalized(first.normalizedViolation)} to ${formatNormalized(latest.normalizedViolation)}. ${latest.normalizedViolation === 0 ? `The ${latest.year} result meets the adopted ${activeParameter.guidelineLabel} guideline.` : `The ${latest.year} result remains outside the adopted ${activeParameter.guidelineLabel} guideline.`}`
               : "Add records by selecting a different station or year range."}
           </p>
           <p className="mt-2 text-[9px] leading-relaxed text-slate-400">
             Graph lines are not connected across missing monitoring years. Normalized values are
-            relative to the adopted guideline and are not mg/L.
+            relative to the adopted guideline and are not measured units.
           </p>
         </SectionCard>
       </section>
@@ -751,7 +765,7 @@ export function HistoricalTrends() {
 
         <SectionCard
           className="xl:col-span-5"
-          title={`TSS summary · ${station.id}`}
+          title={`${activeParameter.short} summary · ${station.id}`}
           subtitle={`${Math.min(fromYear, toYear)}–${Math.max(fromYear, toYear)}`}
           icon={<Info className="h-4 w-4" />}
         >
@@ -760,14 +774,14 @@ export function HistoricalTrends() {
               <p className="text-[8.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">Initial value</p>
               <p className="mt-0.5 font-display text-[16px] font-semibold text-ink">
                 {first ? `${formatNumber(first.recordedValue, 2)}` : "—"}
-                <span className="ml-1 text-[9px] font-medium text-slate-400">mg/L · {first?.year ?? "—"}</span>
+                <span className="ml-1 text-[9px] font-medium text-slate-400">{activeParameter.unit} · {first?.year ?? "—"}</span>
               </p>
             </div>
             <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2">
               <p className="text-[8.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">Latest value</p>
               <p className="mt-0.5 font-display text-[16px] font-semibold text-ink">
                 {latest ? `${formatNumber(latest.recordedValue, 2)}` : "—"}
-                <span className="ml-1 text-[9px] font-medium text-slate-400">mg/L · {latest?.year ?? "—"}</span>
+                <span className="ml-1 text-[9px] font-medium text-slate-400">{activeParameter.unit} · {latest?.year ?? "—"}</span>
               </p>
             </div>
             <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2">
@@ -803,8 +817,8 @@ export function HistoricalTrends() {
           <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
             {latest
               ? latest.normalizedViolation === 0
-                ? `The latest available record (${latest.year}) complies with the TSS guideline.`
-                : `The latest available record (${latest.year}) requires a theoretical reduction of ${formatNumber(latest.requiredCorrection, 2)} mg/L to meet the guideline.`
+                ? `The latest available record (${latest.year}) complies with the ${activeParameter.short} guideline.`
+                : `The latest available record (${latest.year}) requires a theoretical ${latest.correctionDirection === "Increase" ? "increase" : "reduction"} of ${formatNumber(latest.requiredCorrection, 2)} ${activeParameter.unit} to meet the guideline.`
               : "No valid records are available in this range."}
           </p>
         </SectionCard>
@@ -812,7 +826,7 @@ export function HistoricalTrends() {
         <SectionCard
           className="xl:col-span-12"
           title="Year-by-year records"
-          subtitle={`${station.id} · ${station.river} River · TSS`}
+          subtitle={`${station.id} · ${station.river} River · ${activeParameter.short}`}
           icon={<CalendarDays className="h-4 w-4" />}
           action={
             <Link to={`/map?station=${station.id}&river=${station.river}&year=${latest?.year ?? toYear}`} className="link-quiet text-[10.5px]">
@@ -839,11 +853,11 @@ export function HistoricalTrends() {
                   <tr key={year}>
                     <td className="font-semibold text-slate-700">{year}</td>
                     <td className="tabular-nums">
-                      {observation ? `${formatNumber(observation.recordedValue, 3)} mg/L` : "No Available Data"}
+                      {observation ? `${formatNumber(observation.recordedValue, 3)} ${activeParameter.unit}` : "No Available Data"}
                     </td>
-                    <td className="text-slate-400">80 mg/L</td>
+                    <td className="text-slate-400">{activeParameter.guidelineLabel}</td>
                     <td className="tabular-nums">
-                      {observation ? `${formatNumber(observation.requiredCorrection, 3)} mg/L` : "—"}
+                      {observation ? `${formatNumber(observation.requiredCorrection, 3)} ${activeParameter.unit}` : "—"}
                     </td>
                     <td className="font-semibold tabular-nums">
                       {observation ? formatNormalized(observation.normalizedViolation) : "—"}
@@ -900,8 +914,8 @@ export function HistoricalTrends() {
           </p>
           <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
             Compare normalized violations rather than raw measurements when comparing different
-            parameters. Normalized values are dimensionless, while recorded values carry units such as
-            mg/L.
+            parameters. Normalized values are dimensionless, while recorded values carry measured
+            units such as {activeParameter.unit}.
           </p>
         </div>
         <div className="card p-4">

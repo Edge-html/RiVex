@@ -27,7 +27,7 @@ import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { ComplianceDonut } from "../components/charts/ComplianceDonut";
 import { TrendChart } from "../components/charts/TrendChart";
 import { RiverMap } from "../components/map/RiverMap";
-import { PARAMETERS } from "../data/parameters"
+import { getParameter, PARAMETERS } from "../data/parameters"
 import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
@@ -44,7 +44,7 @@ import {
   type YearFilter,
 } from "../data";
 import { formatNormalized, formatNumber, formatPercent } from "../lib/format";
-import type { Observation } from "../data/types";
+import type { Observation, ParameterId } from "../data/types";
 
 const YEAR_OPTIONS = [
   { value: "All Years", label: "All years" },
@@ -72,20 +72,21 @@ export function Dashboard() {
   const navigate = useNavigate();
   const [river, setRiver] = useState<RiverFilter>(ALL_RIVERS);
   const [year, setYear] = useState<YearFilter>(ALL_YEARS);
-  const [parameter, setParameter] = useState("tss");
+  const [parameter, setParameter] = useState<ParameterId>("tss");
+  const activeParameter = getParameter(parameter);
 
   const observations = useMemo(
-    () => filterObservations({ river, year, parameter: parameter as "tss" }),
+    () => filterObservations({ river, year, parameter }),
     [river, year, parameter],
   );
 
   const summary = useMemo(() => summarize(observations), [observations]);
-  const trend = useMemo(() => getYearlyAverages(river), [river]);
+  const trend = useMemo(() => getYearlyAverages(river, parameter), [river, parameter]);
   const peaks = useMemo(() => {
     const sorted =
       year === ALL_YEARS
-        ? getStationPeaks(river, 5)
-        : filterObservations({ river, year, parameter: "tss" })
+        ? getStationPeaks(river, 5, parameter)
+        : filterObservations({ river, year, parameter })
             .sort(
               (a, b) =>
                 b.normalizedViolation - a.normalizedViolation ||
@@ -93,7 +94,7 @@ export function Dashboard() {
             )
             .slice(0, 5);
     return sorted;
-  }, [river, year]);
+  }, [river, year, parameter]);
 
   const mapYear = year === ALL_YEARS ? 2023 : year;
   const mapObservations = useMemo(
@@ -101,9 +102,9 @@ export function Dashboard() {
       filterObservations({
         river,
         year: mapYear,
-        parameter: "tss",
+        parameter,
       }),
-    [river, mapYear],
+    [river, mapYear, parameter],
   );
 
   const mapStations = useMemo(
@@ -135,7 +136,7 @@ export function Dashboard() {
             Welcome to <span className="text-brand-600">RiVex</span>
           </>
         }
-        description="River water quality mapping and decision support. Explore historical TSS conditions, identify guideline violations, and evaluate correction priorities across the Kematu, Taplan, and Silway Rivers."
+        description={`River water quality mapping and decision support. Explore historical ${activeParameter.short} conditions, identify guideline violations, and evaluate correction priorities across the Kematu, Taplan, and Silway Rivers.`}
       />
 
       <PageBody fullBleed className="space-y-4">
@@ -160,7 +161,7 @@ export function Dashboard() {
               label="Water quality parameter"
               icon={FlaskConical}
               value={parameter}
-              onChange={setParameter}
+              onChange={(value) => setParameter(value as ParameterId)}
               options={getParameterOptions()}
             />
           </div>
@@ -208,12 +209,12 @@ export function Dashboard() {
           label="Primary parameters"
           value={7}
           unit="computed"
-          hint="TSS has a finalized dataset"
+          hint="TSS plus six workbook parameters"
           icon={FlaskConical}
           tone="brand"
         />
         <StatCard
-          label="Total TSS observations"
+          label={`Total ${activeParameter.short} observations`}
           value={summary.total}
           unit="observations"
           hint={
@@ -225,7 +226,7 @@ export function Dashboard() {
           tone="slate"
         />
         <StatCard
-          label="Noncompliant TSS obs."
+          label={`Noncompliant ${activeParameter.short} obs.`}
           value={summary.noncompliant}
           unit={`of ${summary.total}`}
           hint={`${formatPercent(noncomplianceRate, 2)} of selected observations`}
@@ -233,9 +234,9 @@ export function Dashboard() {
           tone="red"
         />
         <StatCard
-          label="TSS noncompliance rate"
+          label={`${activeParameter.short} noncompliance rate`}
           value={formatPercent(noncomplianceRate, 2)}
-          hint="Relative to the 80 mg/L guideline"
+          hint={`Relative to the ${activeParameter.guidelineLabel} guideline`}
           icon={Gauge}
           tone="amber"
         />
@@ -244,7 +245,7 @@ export function Dashboard() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <SectionCard
           className="xl:col-span-3"
-          title="TSS compliance status"
+          title={`${activeParameter.short} compliance status`}
           subtitle="Compliant vs. noncompliant observations"
           icon={<ShieldCheck className="h-4 w-4" />}
         >
@@ -253,20 +254,26 @@ export function Dashboard() {
 
         <SectionCard
           className="xl:col-span-5"
-          title="Water quality trend (TSS)"
-          subtitle={`Average TSS across ${river === ALL_RIVERS ? "all monitoring stations" : RIVER_DETAILS[river].label}`}
+          title={`Water quality trend (${activeParameter.short})`}
+          subtitle={`Average ${activeParameter.short} across ${river === ALL_RIVERS ? "all monitoring stations" : RIVER_DETAILS[river].label}`}
           icon={<TrendingUp className="h-4 w-4" />}
           action={
             <span className="rounded-full border border-rose-100 bg-rose-50 px-2 py-1 text-[9px] font-semibold text-rose-600">
-              Guideline · 80 mg/L
+              Guideline · {activeParameter.guidelineLabel}
             </span>
           }
         >
           <div className="mb-1 flex items-center justify-between text-[9.5px] text-slate-400">
-            <span>Average recorded concentration per year</span>
-            <span>mg/L</span>
+            <span>Average recorded value per year</span>
+            <span>{activeParameter.unit}</span>
           </div>
-          <TrendChart data={trend} />
+          <TrendChart
+            data={trend}
+            unit={activeParameter.unit}
+            valueLabel={`Average ${activeParameter.short}`}
+            guideline={activeParameter.type === "range" ? null : activeParameter.max ?? activeParameter.min ?? null}
+            guidelineLabel={activeParameter.guidelineLabel}
+          />
           <div className="mt-1 flex items-start gap-1.5 border-t border-slate-100 pt-2.5 text-[10px] leading-relaxed text-slate-400">
             <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-brand-400" />
             Missing monitoring years are not connected. The series is shown for 2021–2025 regardless
@@ -276,7 +283,7 @@ export function Dashboard() {
 
         <SectionCard
           className="xl:col-span-4"
-          title="Priority stations (TSS)"
+          title={`Priority stations (${activeParameter.short})`}
           subtitle={year === ALL_YEARS ? "Highest normalized violation per station" : `Top stations in ${year}`}
           icon={<Target className="h-4 w-4" />}
           action={
@@ -301,7 +308,7 @@ export function Dashboard() {
                 {peaks.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-[11px] text-slate-400">
-                      No available TSS observations for this selection.
+                      No available {activeParameter.short} observations for this selection.
                     </td>
                   </tr>
                 )}
@@ -342,7 +349,7 @@ export function Dashboard() {
         <SectionCard
           className="xl:col-span-4"
           title="River map (overview)"
-          subtitle={`Station severity · ${mapYear} TSS`}
+          subtitle={`Station severity · ${mapYear} ${activeParameter.short}`}
           icon={<MapPin className="h-4 w-4" />}
           action={
             <Link to="/map" className="link-quiet text-[10.5px]">
@@ -422,7 +429,7 @@ export function Dashboard() {
               <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                 Highest parameter
               </p>
-              <p className="mt-0.5 font-display text-[16px] font-semibold text-ink">TSS</p>
+              <p className="mt-0.5 font-display text-[16px] font-semibold text-ink">{activeParameter.short}</p>
             </div>
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">
@@ -446,7 +453,7 @@ export function Dashboard() {
 
           <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] text-slate-500">
             <Gauge className="h-3.5 w-3.5 shrink-0 text-brand-500" />
-            Normalized values are dimensionless and are not mg/L.
+            Normalized values are dimensionless and are not measured units.
           </div>
         </SectionCard>
 
@@ -458,7 +465,7 @@ export function Dashboard() {
         >
           {summary.total === 0 || !top ? (
             <p className="text-[11.5px] leading-relaxed text-slate-500">
-              No available TSS observations match the current filters. Missing records are shown as
+              No available {activeParameter.short} observations match the current filters. Missing records are shown as
               “No Available Data” and are not replaced with zero.
             </p>
           ) : (
@@ -467,15 +474,15 @@ export function Dashboard() {
                 <strong className="font-semibold text-ink">
                   {summary.noncompliant} of {summary.total}
                 </strong>{" "}
-                selected TSS observations ({formatPercent(noncomplianceRate, 2)}) exceed the adopted
-                80 mg/L guideline. {summary.compliant} observations complied.
+                selected {activeParameter.short} observations ({formatPercent(noncomplianceRate, 2)}) deviate from the adopted{" "}
+                {activeParameter.guidelineLabel} guideline. {summary.compliant} observations complied.
               </p>
               <p>
                 The highest normalized violation is{" "}
                 <strong className="font-semibold text-ink">{formatNormalized(top.normalizedViolation)}</strong>{" "}
                 at <strong className="font-semibold text-ink">{top.stationId}</strong> ({top.river} River,{" "}
                 {top.year}), equivalent to{" "}
-                {formatNumber(top.normalizedViolation * 100, 2)}% above the guideline.
+                {formatNumber(top.normalizedViolation * 100, 2)}% relative to the guideline.
                 {top.provisional && " This record is provisional."}
               </p>
               <p className="rounded-lg border border-amber-100 bg-amber-50/60 px-2.5 py-2 text-[10.5px] text-amber-800">

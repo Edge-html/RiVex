@@ -20,8 +20,8 @@ import {
   getSuggestedActions,
   SEVERITY_BADGE_CLASS,
   SEVERITY_HEX,
-  TSS_GUIDELINE,
 } from "../../data";
+import { getParameter } from "../../data/parameters";
 import { SeverityBadge } from "../ui/SeverityBadge";
 import {
   classNames,
@@ -79,8 +79,10 @@ export function StationDetail({
   className,
 }: StationDetailProps) {
   const severity: Severity = observation?.severity ?? "No Data";
+  const parameter = getParameter(observation?.parameter ?? "tss");
+  const unit = observation?.unit ?? parameter.unit;
   const severityColor = SEVERITY_HEX[severity];
-  const suggestedActions = getSuggestedActions(severity);
+  const suggestedActions = getSuggestedActions(severity, parameter);
   const isVerified = station.coordinatesVerified;
 
   return (
@@ -152,16 +154,16 @@ export function StationDetail({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                Recorded TSS
+                Recorded {parameter.short}
               </p>
               <div className="mt-1 flex items-baseline gap-1.5">
                 <span className="font-display text-[30px] font-semibold leading-none tracking-[-0.05em] text-ink">
                   {observation ? formatNumber(observation.recordedValue, 3) : "—"}
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">mg/L</span>
+                <span className="text-[10px] font-semibold text-slate-400">{unit}</span>
               </div>
               <p className="mt-1 text-[9.5px] text-slate-500">
-                Adopted guideline: maximum {TSS_GUIDELINE} mg/L
+                Adopted guideline: {parameter.guidelineLabel}
               </p>
             </div>
             <SeverityBadge severity={severity} />
@@ -176,18 +178,18 @@ export function StationDetail({
             <MiniMetric
               label="Violation magnitude"
               value={observation ? formatNumber(observation.violationMagnitude, 3) : "—"}
-              unit="mg/L"
+              unit={unit}
               tone={observation && observation.violationMagnitude > 0 ? "danger" : "default"}
             />
             <MiniMetric
               label="Required correction"
               value={observation ? formatNumber(observation.requiredCorrection, 3) : "—"}
-              unit="mg/L"
+              unit={unit}
             />
             <MiniMetric
               label="Target value"
-              value={observation ? `${TSS_GUIDELINE}` : "—"}
-              unit="mg/L"
+              value={observation ? formatNumber(observation.targetValue, 3) : "—"}
+              unit={unit}
               tone="success"
             />
           </div>
@@ -220,7 +222,7 @@ export function StationDetail({
               <span className="flex items-center gap-1.5 text-slate-500">
                 <FlaskConical className="h-3 w-3 text-slate-400" /> Parameter
               </span>
-              <span className="font-semibold text-slate-700">TSS</span>
+              <span className="font-semibold text-slate-700">{parameter.short}</span>
             </div>
             <div className="flex items-center justify-between px-3 py-1.5 text-[10.5px]">
               <span className="flex items-center gap-1.5 text-slate-500">
@@ -229,8 +231,10 @@ export function StationDetail({
               <span className="font-semibold text-slate-700">
                 {observation
                   ? observation.normalizedViolation === 0
-                    ? "At or below guideline"
-                    : `${formatNumber(observation.normalizedViolation * 100, 2)}% above`
+                    ? "Within guideline"
+                    : `${formatNumber(observation.normalizedViolation * 100, 2)}% ${
+                        observation.correctionDirection === "Increase" ? "below" : "above"
+                      }`
                   : "—"}
               </span>
             </div>
@@ -245,24 +249,26 @@ export function StationDetail({
             {observation ? (
               observation.normalizedViolation > 0 ? (
                 <>
-                  The recorded TSS concentration is {formatNumber(observation.recordedValue, 2)} mg/L,
-                  exceeding the adopted {TSS_GUIDELINE} mg/L guideline. The normalized violation of{" "}
+                  The recorded {parameter.short} value is {formatNumber(observation.recordedValue, 2)}{" "}
+                  {unit}, {observation.correctionDirection === "Increase" ? "below" : "outside"} the
+                  adopted {parameter.guidelineLabel} guideline. The normalized violation of{" "}
                   {formatNormalized(observation.normalizedViolation)} indicates a{" "}
-                  {severity.toLowerCase()} relative violation. A theoretical reduction of{" "}
-                  {formatNumber(observation.requiredCorrection, 2)} mg/L is required to reach
+                  {severity.toLowerCase()} relative violation. A theoretical{" "}
+                  {observation.correctionDirection === "Increase" ? "increase" : "reduction"} of{" "}
+                  {formatNumber(observation.requiredCorrection, 2)} {unit} is required to reach
                   compliance.
                 </>
               ) : (
                 <>
-                  The recorded TSS concentration of {formatNumber(observation.recordedValue, 2)} mg/L
-                  satisfies the adopted {TSS_GUIDELINE} mg/L guideline. The normalized violation is
-                  zero and no TSS correction is required for this record.
+                  The recorded {parameter.short} value of {formatNumber(observation.recordedValue, 2)}{" "}
+                  {unit} satisfies the adopted {parameter.guidelineLabel} guideline. The normalized
+                  violation is zero and no {parameter.short} correction is required for this record.
                 </>
               )
             ) : (
               <>
-                No valid TSS measurement is available for {station.id} in {year}. Missing data is not
-                replaced with zero and is excluded from compliance calculations.
+                No valid {parameter.short} measurement is available for {station.id} in {year}. Missing
+                data is not replaced with zero and is excluded from compliance calculations.
               </>
             )}
           </p>

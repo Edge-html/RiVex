@@ -22,7 +22,7 @@ import { SeverityBadge } from "../components/ui/SeverityBadge";
 import { Modal } from "../components/ui/Modal";
 import { RiverMap, type MapType, type MapValueMode } from "../components/map/RiverMap";
 import { StationDetail } from "../components/station/StationDetail";
-import { PARAMETERS } from "../data/parameters"
+import { getParameter, PARAMETERS } from "../data/parameters"
 import { isParameterAvailable } from "../lib/waterQuality";
 import {
   ALL_RIVERS,
@@ -41,7 +41,7 @@ import {
 } from "../data";
 import { downloadCsv, formatNormalized, formatNumber } from "../lib/format";
 import { trackEvent } from "../lib/firebase";
-import type { Station } from "../data/types";
+import type { ParameterId, Station } from "../data/types";
 
 const RIVER_OPTIONS = [
   { value: "All Rivers", label: "All rivers" },
@@ -85,8 +85,8 @@ function isRiver(value: string | null): value is RiverFilter {
   return value === "All Rivers" || (value !== null && RIVERS.includes(value as (typeof RIVERS)[number]));
 }
 
-function suggestedSearchYear(river: RiverFilter): number {
-  const years = getAvailableYears(river);
+function suggestedSearchYear(river: RiverFilter, parameter: ParameterId = "tss"): number {
+  const years = getAvailableYears(river, parameter);
   return years.includes(2023) ? 2023 : years[years.length - 1] ?? 2023;
 }
 
@@ -114,7 +114,8 @@ export function RiverMapPage() {
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     stationFromUrl?.id ?? null,
   );
-  const [parameter, setParameter] = useState("tss");
+  const [parameter, setParameter] = useState<ParameterId>("tss");
+  const activeParameter = getParameter(parameter);
   const [displayMode, setDisplayMode] = useState<MapValueMode>("normalized");
   const [compliance, setCompliance] = useState("All Stations");
   const [severity, setSeverity] = useState("All Levels");
@@ -141,14 +142,14 @@ export function RiverMapPage() {
     if (Number.isFinite(yearFromUrl) && YEARS.includes(yearFromUrl)) {
       setYear(yearFromUrl);
     } else {
-      setYear(suggestedSearchYear(nextRiver));
+      setYear(suggestedSearchYear(nextRiver, parameter));
     }
     setSelectedStationId(nextStation?.id ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   const observations = useMemo(
-    () => filterObservations({ river, year, parameter: parameter as "tss" }),
+    () => filterObservations({ river, year, parameter }),
     [river, year, parameter],
   );
 
@@ -193,12 +194,12 @@ export function RiverMapPage() {
   }, [stationSignature]);
 
   const selectedStation = selectedStationId ? getStationById(selectedStationId) : undefined;
-  const selectedObservation = selectedStation ? getObservation(selectedStation.id, year) : null;
+  const selectedObservation = selectedStation ? getObservation(selectedStation.id, year, parameter) : null;
 
   const handleRiverChange = (value: string) => {
     const nextRiver = value as RiverFilter;
     setRiver(nextRiver);
-    const available = getAvailableYears(nextRiver);
+    const available = getAvailableYears(nextRiver, parameter);
     if (!available.includes(year)) {
       setYear(available.includes(2023) ? 2023 : available[available.length - 1] ?? 2023);
     }
@@ -208,6 +209,15 @@ export function RiverMapPage() {
       getStationById(selectedStationId)?.river !== nextRiver
     ) {
       setSelectedStationId(null);
+    }
+  };
+
+  const handleParameterChange = (value: string) => {
+    const nextParameter = value as ParameterId;
+    setParameter(nextParameter);
+    const available = getAvailableYears(river, nextParameter);
+    if (!available.includes(year)) {
+      setYear(available.includes(2023) ? 2023 : available[available.length - 1] ?? 2023);
     }
   };
 
@@ -239,11 +249,11 @@ export function RiverMapPage() {
         "Longitude",
         "Year",
         "Parameter",
-        "Recorded value (mg/L)",
-        "Guideline (mg/L)",
-        "Violation magnitude (mg/L)",
+        `Recorded value (${activeParameter.unit})`,
+        `Guideline (${activeParameter.unit})`,
+        `Violation magnitude (${activeParameter.unit})`,
         "Normalized violation",
-        "Required correction (mg/L)",
+        `Required correction (${activeParameter.unit})`,
         "Compliance",
         "Severity",
         "Coordinates verified",
@@ -260,9 +270,9 @@ export function RiverMapPage() {
         station.latitude ?? "",
         station.longitude ?? "",
         year,
-        "TSS",
+        activeParameter.short,
         observation?.recordedValue ?? "",
-        80,
+        observation?.guideline ?? "",
         observation?.violationMagnitude ?? "",
         observation ? formatNormalized(observation.normalizedViolation) : "",
         observation?.requiredCorrection ?? "",

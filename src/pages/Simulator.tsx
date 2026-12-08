@@ -40,7 +40,7 @@ import { SectionCard } from "../components/ui/SectionCard";
 import { ChartTooltip } from "../components/charts/ChartBits";
 import { RiverMap } from "../components/map/RiverMap";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PARAMETERS } from "../data/parameters"
+import { getParameter, PARAMETERS } from "../data/parameters"
 import { isParameterAvailable } from "../lib/waterQuality";
 import {
   buildOptimization,
@@ -49,12 +49,11 @@ import {
   getStations,
   RIVER_DETAILS,
   SEVERITY_HEX,
-  TSS_GUIDELINE,
   YEARS,
   type OptimizationScenario,
   type RiverFilter,
 } from "../data";
-import type { Observation, River, Station } from "../data/types";
+import type { Observation, ParameterId, River, Station } from "../data/types";
 import {
   classNames,
   downloadCsv,
@@ -106,28 +105,34 @@ function isRiver(value: string | null): value is River {
   return value === "Kematu" || value === "Taplan" || value === "Silway";
 }
 
-function suggestedYear(river: River, requested: number | null): number {
-  const years = getAvailableYears(river);
+function suggestedYear(river: River, requested: number | null, parameter: ParameterId = "tss"): number {
+  const years = getAvailableYears(river, parameter);
   if (requested && years.includes(requested)) return requested;
   return years.includes(2023) ? 2023 : (years[years.length - 1] ?? 2023);
 }
 
 function simulatedObservation(result: OptimizationScenario["results"][number], scenario: OptimizationScenario): Observation {
+  const parameter = getParameter(scenario.parameter);
   return {
-    id: `${result.stationId}-${scenario.year}-simulated`,
+    id: `${parameter.id}-${result.stationId}-${scenario.year}-simulated`,
     stationId: result.stationId,
     stationNumber: result.stationNumber,
     river: result.river,
     year: scenario.year,
+    parameter: parameter.id,
+    unit: parameter.unit,
     recordedValue: result.simulatedValue,
-    guideline: TSS_GUIDELINE,
+    guideline: parameter.max ?? parameter.min ?? 0,
+    guidelineLabel: parameter.guidelineLabel,
+    guidelineMin: parameter.min ?? null,
+    guidelineMax: parameter.max ?? null,
     violationMagnitude: result.remainingValue,
     normalizedViolation: result.remainingNormalized,
     compliance: result.simulatedCompliance,
     severity: result.simulatedSeverity,
-    requiredCorrection: Math.max(0, result.simulatedValue - TSS_GUIDELINE),
+    requiredCorrection: result.remainingValue,
     correctionDirection: result.remainingValue > 0 ? "Decrease" : "None",
-    targetValue: TSS_GUIDELINE,
+    targetValue: parameter.max ?? parameter.min ?? 0,
     provisional: false,
     period: "Hypothetical simulated conditions",
   };
@@ -151,7 +156,7 @@ export function Simulator() {
   const [year, setYear] = useState<number>(
     suggestedYear(initialRiver, Number.isFinite(yearParam) && yearParam >= 2021 ? yearParam : null),
   );
-  const [parameter, setParameter] = useState("tss");
+  const [parameter, setParameter] = useState<ParameterId>("tss");
   const [capacity, setCapacity] = useState(initialCapacity);
   const [saved, setSaved] = useState<SavedScenario[]>([]);
   const [justSaved, setJustSaved] = useState(false);
@@ -181,16 +186,22 @@ export function Simulator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  const scenario = useMemo(() => buildOptimization(river, year, capacity), [river, year, capacity]);
+  const scenario = useMemo(
+    () => buildOptimization(river, year, capacity, parameter),
+    [river, year, capacity, parameter],
+  );
   const historicalObservations = useMemo(
-    () => filterObservations({ river, year, parameter: parameter as "tss" }),
+    () => filterObservations({ river, year, parameter }),
     [river, year, parameter],
   );
+  const activeParameter = getParameter(parameter);
   const simulatedObservations = useMemo(
     () => (scenario ? scenario.results.map((result) => simulatedObservation(result, scenario)) : []),
     [scenario],
   );
   const stations = useMemo(() => getStations(river), [river]);
+
+
 
   const chartData = useMemo(
     () =>
@@ -217,10 +228,21 @@ export function Simulator() {
 
   const handleRiverChange = (value: string) => {
     const nextRiver = value as River;
-    const nextYear = suggestedYear(nextRiver, year);
+    const nextYear = suggestedYear(nextRiver, year, parameter);
     setRiver(nextRiver);
     setYear(nextYear);
     updateParams(nextRiver, nextYear, capacity);
+  };
+
+  const handleParameterChange = (value: string) => {
+    const nextParameter = value as ParameterId;
+    setParameter(nextParameter);
+    const years = getAvailableYears(river, nextParameter);
+    if (!years.includes(year)) {
+      const nextYear = years.includes(2023) ? 2023 : (years[years.length - 1] ?? year);
+      setYear(nextYear);
+      updateParams(river, nextYear, capacity);
+    }
   };
 
   const handleYearChange = (value: string) => {
@@ -291,12 +313,12 @@ export function Simulator() {
         "Parameter",
         "Capacity (%)",
         "Station ID",
-        "Initial recorded value (mg/L)",
+        `Initial recorded value (${activeParameter.unit})`,
         "Initial normalized violation",
-        "Minimum required correction (mg/L)",
-        "Allocated reduction (mg/L)",
+        `Minimum required correction (${activeParameter.unit})`,
+        `Allocated ${activeParameter.id === "do" || activeParameter.type === "min" ? "increase" : "reduction"} (${activeParameter.unit})`,
         "Allocated normalized correction",
-        "Simulated value (mg/L)",
+        `Simulated value (${activeParameter.unit})`,
         "Remaining normalized violation",
         "Simulated severity",
         "Simulated compliance",
@@ -305,10 +327,10 @@ export function Simulator() {
     ];
     for (const result of scenario.results) {
       rows.push([
-        `${river}-${year}-${capacity}`,
+        `${river}-${year}-${capacity}-${parameter}`,
         river,
         year,
-        "TSS",
+        activeParameter.short,
         capacity,
         result.stationId,
         result.initialValue,
@@ -325,9 +347,9 @@ export function Simulator() {
     }
     rows.push([]);
     rows.push(["Summary", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
-    rows.push(["Initial maximum TSS", scenario.summary.initialMaxValue, "mg/L"]);
+    rows.push([`Initial maximum ${activeParameter.short}`, scenario.summary.initialMaxValue, activeParameter.unit]);
     rows.push(["Initial maximum normalized violation", formatNormalized(scenario.summary.initialMaxNormalized)]);
-    rows.push(["Simulated maximum TSS", scenario.summary.simulatedMaxValue, "mg/L"]);
+    rows.push([`Simulated maximum ${activeParameter.short}`, scenario.summary.simulatedMaxValue, activeParameter.unit]);
     rows.push(["Remaining maximum normalized violation", formatNormalized(scenario.summary.remainingMaxNormalized)]);
     rows.push(["Reduction in maximum violation (%)", scenario.summary.reductionPercent.toFixed(4)]);
     rows.push([
@@ -342,7 +364,7 @@ export function Simulator() {
   const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
-    disabled: !getAvailableYears(river).includes(value),
+    disabled: !getAvailableYears(river, parameter).includes(value),
   }));
 
   const summary = scenario?.summary;
@@ -379,7 +401,7 @@ export function Simulator() {
           <SelectField
             label="Water quality parameter"
             value={parameter}
-            onChange={setParameter}
+            onChange={handleParameterChange}
             options={getParameterOptions()}
           />
           <div>
@@ -458,7 +480,7 @@ export function Simulator() {
           <EmptyState
             icon={AlertTriangle}
             title="No available data for this scenario"
-            description="No TSS records exist for the selected river and year. Choose another year with available monitoring data. Missing records are not treated as zero."
+            description={`No ${activeParameter.short} records exist for the selected river and year. Choose another year with available monitoring data. Missing records are not treated as zero.`}
             action={
               <button type="button" onClick={resetScenario} className="btn-primary">
                 <RotateCcw className="h-3.5 w-3.5" /> Load Taplan 2023 · 50%
@@ -476,7 +498,7 @@ export function Simulator() {
               <p className="mt-2 font-display text-[23px] font-semibold leading-none tracking-[-0.04em] text-ink">
                 {formatNumber(summary!.initialMaxValue, 2)}
               </p>
-              <p className="mt-2 text-[9.5px] text-slate-400">mg/L · historical TSS</p>
+              <p className="mt-2 text-[9.5px] text-slate-400">{activeParameter.unit} · historical {activeParameter.short}</p>
             </div>
             <div className="stat-card">
               <p className="text-[9.5px] font-semibold uppercase leading-snug tracking-[0.08em] text-slate-500">
@@ -494,7 +516,7 @@ export function Simulator() {
               <p className="mt-2 font-display text-[23px] font-semibold leading-none tracking-[-0.04em] text-brand-700">
                 {formatNumber(summary!.simulatedMaxValue, 3)}
               </p>
-              <p className="mt-2 text-[9.5px] text-slate-400">mg/L · after allocation</p>
+              <p className="mt-2 text-[9.5px] text-slate-400">{activeParameter.unit} · after allocation</p>
             </div>
             <div className="stat-card">
               <p className="text-[9.5px] font-semibold uppercase leading-snug tracking-[0.08em] text-slate-500">
@@ -532,7 +554,7 @@ export function Simulator() {
                 </span>
               </p>
               <p className="mt-2 flex items-center gap-1 text-[9.5px] text-slate-400">
-                <ShieldCheck className="h-2.5 w-2.5" /> ≤ {TSS_GUIDELINE} mg/L TSS
+                <ShieldCheck className="h-2.5 w-2.5" /> {activeParameter.guidelineLabel}
               </p>
             </div>
           </section>
@@ -580,13 +602,13 @@ export function Simulator() {
                             <p>
                               Initial:{" "}
                               <strong className="text-slate-700">
-                                {formatNumber(Number(payload.initialValue), 2)} mg/L
+                                {formatNumber(Number(payload.initialValue), 2)} {activeParameter.unit}
                               </strong>
                             </p>
                             <p>
                               Simulated:{" "}
                               <strong className="text-slate-700">
-                                {formatNumber(Number(payload.simulatedValue), 2)} mg/L
+                                {formatNumber(Number(payload.simulatedValue), 2)} {activeParameter.unit}
                               </strong>
                             </p>
                           </div>
@@ -615,7 +637,7 @@ export function Simulator() {
               </ResponsiveContainer>
               <p className="mt-1 border-t border-slate-100 pt-2.5 text-[10px] leading-relaxed text-slate-400">
                 Remaining bars show the normalized violation left after the hypothetical allocation. A
-                remaining value of zero means the station reaches the {TSS_GUIDELINE} mg/L guideline.
+                remaining value of zero means the station reaches the {activeParameter.guidelineLabel} guideline.
               </p>
             </SectionCard>
 
@@ -658,30 +680,30 @@ export function Simulator() {
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[10.5px]">
                   <span className="text-slate-500">Total required correction</span>
                   <span className="font-semibold tabular-nums text-slate-700">
-                    {formatNumber(summary!.totalRequired, 2)} mg/L
+                    {formatNumber(summary!.totalRequired, 2)} {activeParameter.unit}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[10.5px]">
                   <span className="text-slate-500">Total allocated</span>
                   <span className="font-semibold tabular-nums text-slate-700">
-                    {formatNumber(summary!.totalAllocated, 2)} mg/L
+                    {formatNumber(summary!.totalAllocated, 2)} {activeParameter.unit}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[10.5px]">
                   <span className="text-slate-500">Capacity applied</span>
                   <span className="font-semibold tabular-nums text-slate-700">
                     {capacity}% · {formatNumber(summary!.totalAllocated, 2)} of{" "}
-                    {formatNumber(summary!.totalRequired, 2)} mg/L
+                    {formatNumber(summary!.totalRequired, 2)} {activeParameter.unit}
                   </span>
                 </div>
               </div>
 
               <p className="mt-3 border-t border-slate-100 pt-2.5 text-[10px] leading-relaxed text-slate-500">
                 {summary!.complianceCount === 0
-                  ? `All ${summary!.stationCount} stations remain above the ${TSS_GUIDELINE} mg/L TSS guideline. Additional hypothetical capacity is needed for full compliance.`
+                  ? `All ${summary!.stationCount} stations remain outside the ${activeParameter.guidelineLabel} ${activeParameter.short} guideline. Additional hypothetical capacity is needed for full compliance.`
                   : summary!.complianceCount === summary!.stationCount
-                    ? `All ${summary!.stationCount} stations reach the ${TSS_GUIDELINE} mg/L guideline under this capacity.`
-                    : `${summary!.complianceCount} of ${summary!.stationCount} stations reach the ${TSS_GUIDELINE} mg/L guideline. The remaining stations still require additional capacity.`}
+                    ? `All ${summary!.stationCount} stations reach the ${activeParameter.guidelineLabel} guideline under this capacity.`
+                    : `${summary!.complianceCount} of ${summary!.stationCount} stations reach the ${activeParameter.guidelineLabel} guideline. The remaining stations still require additional capacity.`}
               </p>
               <p className="mt-2 text-[9px] leading-relaxed text-slate-400">
                 The model minimizes the largest remaining normalized violation by sharing capacity
@@ -694,7 +716,7 @@ export function Simulator() {
           <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <SectionCard
               title="Historical conditions"
-              subtitle={`Original TSS · ${river} · ${year}`}
+              subtitle={`Original ${activeParameter.short} · ${river} · ${year}`}
               icon={<MapPin className="h-4 w-4" />}
               action={
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-500">
@@ -722,7 +744,7 @@ export function Simulator() {
                   <span className="text-slate-400">
                     Max recorded:{" "}
                     <strong className="font-semibold text-slate-600">
-                      {formatNumber(summary!.initialMaxValue, 2)} mg/L
+                      {formatNumber(summary!.initialMaxValue, 2)} {activeParameter.unit}
                     </strong>
                   </span>
                   <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-500">
@@ -762,7 +784,7 @@ export function Simulator() {
                   <span className="text-slate-400">
                     Max simulated:{" "}
                     <strong className="font-semibold text-slate-600">
-                      {formatNumber(summary!.simulatedMaxValue, 3)} mg/L
+                      {formatNumber(summary!.simulatedMaxValue, 3)} {activeParameter.unit}
                     </strong>
                   </span>
                   <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">
@@ -776,7 +798,7 @@ export function Simulator() {
           <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <SectionCard
               title="Table 1 — numerical correction results"
-              subtitle="All values in mg/L"
+              subtitle={`All values in ${activeParameter.unit}`}
               icon={<Calculator className="h-4 w-4" />}
               noPadding
             >
@@ -786,8 +808,8 @@ export function Simulator() {
                     <tr>
                       <th>Station</th>
                       <th>Original value</th>
-                      <th>Required reduction</th>
-                      <th>Allocated reduction</th>
+                      <th>Required correction</th>
+                      <th>Allocated correction</th>
                       <th>Simulated value</th>
                     </tr>
                   </thead>
@@ -805,8 +827,8 @@ export function Simulator() {
                 </table>
               </div>
               <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-[9.5px] leading-relaxed text-slate-400">
-                Allocated reduction is the share of the total capacity assigned to each station. The
-                simulated value is the original concentration minus that allocation.
+                Allocated correction is the share of the total capacity assigned to each station. The
+                simulated value applies that allocation in the direction required by the parameter.
               </div>
             </SectionCard>
 
@@ -845,8 +867,8 @@ export function Simulator() {
                 </table>
               </div>
               <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-[9.5px] leading-relaxed text-slate-400">
-                Normalized values are relative to the {TSS_GUIDELINE} mg/L guideline. They are not
-                concentrations and cannot be read in mg/L.
+                Normalized values are relative to the {activeParameter.guidelineLabel} guideline. They are not
+                concentrations and cannot be read in {activeParameter.unit}.
               </div>
             </SectionCard>
           </section>
@@ -866,7 +888,7 @@ export function Simulator() {
                   a reduction of <strong className="font-semibold text-ink">{formatPercent(summary!.reductionPercent, 2)}</strong>.
                   {summary!.complianceCount === 0 ? (
                     <>
-                      {" "}All {summary!.stationCount} stations still exceed the adopted {TSS_GUIDELINE} mg/L TSS
+                      {" "}All {summary!.stationCount} stations still deviate from the adopted {activeParameter.guidelineLabel} {activeParameter.short}
                       guideline. Additional hypothetical capacity is required to reach full compliance.
                     </>
                   ) : summary!.complianceCount === summary!.stationCount ? (
@@ -874,7 +896,7 @@ export function Simulator() {
                   ) : (
                     <>
                       {" "}{summary!.complianceCount} of {summary!.stationCount} stations reach compliance;
-                      the rest still exceed the guideline.
+                      the rest still deviate from the guideline.
                     </>
                   )}
                 </p>
@@ -919,7 +941,7 @@ export function Simulator() {
                       </span>
                     </div>
                     <p className="text-[9.5px] text-slate-400">
-                      Max {formatNumber(entry.initialMax, 1)} → {formatNumber(entry.simulatedMax, 1)} mg/L ·
+                      Max {formatNumber(entry.initialMax, 1)} → {formatNumber(entry.simulatedMax, 1)} {activeParameter.unit} ·
                       remaining {formatNormalized(entry.remainingNormalized)}
                     </p>
                     <div className="mt-auto flex items-center gap-2 pt-1">

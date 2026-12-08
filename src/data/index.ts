@@ -1,4 +1,5 @@
-import { TSS_RECORDS, YEARS } from "./measurements";
+import { getParameter, PARAMETERS } from "./parameters";
+import { getRecordsForParameter } from "./parameterRecords";
 import {
   getStation,
   getStations,
@@ -8,13 +9,16 @@ import {
 } from "./stations";
 import { RIVERS } from "./types";
 import type {
+  AnnualRecord,
   Observation,
   ParameterId,
+  Parameter,
   River,
   Severity,
   Station,
   StationYearRecord,
 } from "./types";
+import { calculateWaterQuality } from "../lib/waterQuality";
 
 export const TSS_GUIDELINE = 80;
 
@@ -77,47 +81,116 @@ export function getSeverityForColor(normalized: number | null): Severity {
   return getSeverity(normalized);
 }
 
-export const OBSERVATIONS: Observation[] = TSS_RECORDS.flatMap((record) => {
-  const stations = STATIONS_BY_RIVER[record.river];
-  return stations.flatMap((station) => {
-    const value = record.values[station.id];
-    if (value === undefined) return [];
-    const violation = Math.max(0, value - TSS_GUIDELINE);
-    const normalized = normalizeTss(value);
-    const severity = getSeverity(normalized);
+/** Normalization reference used by a parameter's dimensionless violation. */
+export function normalizationReference(parameter: Parameter): number {
+  if (parameter.type === "max") return parameter.max ?? 0;
+  if (parameter.type === "min") return parameter.min ?? 0;
+  return (parameter.max ?? 0) - (parameter.min ?? 0);
+}
 
-    return [
-      {
-        id: `${record.river}-${record.year}-${station.id}`,
-        stationId: station.id,
-        stationNumber: station.number,
-        river: record.river,
-        year: record.year,
-        recordedValue: value,
-        guideline: TSS_GUIDELINE,
-        violationMagnitude: violation,
-        normalizedViolation: normalized,
-        compliance: normalized > 0 ? "Noncompliant" : "Compliant",
-        severity,
-        requiredCorrection: violation,
-        correctionDirection: normalized > 0 ? "Decrease" : "None",
-        targetValue: TSS_GUIDELINE,
-        provisional: record.provisional,
-        period: record.period,
-      } satisfies Observation,
-    ];
+function correctionDirectionFor(
+  parameter: Parameter,
+  value: number,
+  normalized: number,
+): Observation["correctionDirection"] {
+  if (normalized <= 0) return "None";
+  if (parameter.type === "min") return "Increase";
+  if (parameter.type === "max") return "Decrease";
+  return value < (parameter.min ?? 0) ? "Increase" : "Decrease";
+}
+
+function buildObservation(
+  record: AnnualRecord,
+  station: Station,
+  parameter: Parameter,
+): Observation | null {
+  const value = record.values[station.id];
+  if (value === undefined || !Number.isFinite(value)) return null;
+
+  const calc = calculateWaterQuality(parameter.id, value);
+  const suppliedNormalized = record.normalized?.[station.id];
+  const suppliedCorrection = record.corrections?.[station.id];
+  const normalized = suppliedNormalized ?? calc.normalized;
+  const requiredCorrection = suppliedCorrection ?? calc.violation;
+  const direction = correctionDirectionFor(parameter, value, normalized);
+  const targetValue =
+    normalized <= 0
+      ? value
+      : direction === "Increase"
+        ? parameter.min ?? value
+        : parameter.max ?? value;
+
+  return {
+    id: `${parameter.id}-${record.river}-${record.year}-${station.id}`,
+    stationId: station.id,
+    stationNumber: station.number,
+    river: record.river,
+    year: record.year,
+    parameter: parameter.id,
+    unit: parameter.unit,
+    recordedValue: value,
+    guideline: parameter.max ?? parameter.min ?? 0,
+    guidelineLabel: parameter.guidelineLabel,
+    guidelineMin: parameter.min ?? null,
+    guidelineMax: parameter.max ?? null,
+    violationMagnitude: requiredCorrection,
+    normalizedViolation: normalized,
+    compliance: normalized > 0 ? "Noncompliant" : "Compliant",
+    severity: getSeverity(normalized),
+    requiredCorrection,
+    correctionDirection: direction,
+    targetValue,
+    provisional: record.provisional,
+    period: record.period,
+  };
+}
+
+function buildObservations(parameterId: ParameterId): Observation[] {
+  const parameter = getParameter(parameterId);
+  const records = getRecordsForParameter(parameterId);
+  return records.flatMap((record) => {
+    const stations = STATIONS_BY_RIVER[record.river];
+    return stations.flatMap((station) => {
+      const observation = buildObservation(record, station, parameter);
+      return observation ? [observation] : [];
+    });
   });
-});
+}
 
-export const OBSERVATION_LOOKUP = new Map(
-  OBSERVATIONS.map((observation) => [
-    `${observation.stationId}-${observation.year}`,
-    observation,
-  ]),
+const OBSERVATIONS_BY_PARAMETER: Record<ParameterId, Observation[]> = PARAMETERS.reduce(
+  (accumulator, parameter) => {
+    accumulator[parameter.id] = buildObservations(parameter.id);
+    return accumulator;
+  },
+  {} as Record<ParameterId, Observation[]>,
 );
 
-export function getObservation(stationId: string, year: number): Observation | null {
-  return OBSERVATION_LOOKUP.get(`${stationId}-${year}`) ?? null;
+/** TSS observations retained for backwards-compatible imports. */
+export const OBSERVATIONS: Observation[] = OBSERVATIONS_BY_PARAMETER.tss;
+
+const OBSERVATION_LOOKUPS = new Map<ParameterId, Map<string, Observation>>();
+for (const parameter of PARAMETERS) {
+  OBSERVATION_LOOKUPS.set(
+    parameter.id,
+    new Map(
+      OBSERVATIONS_BY_PARAMETER[parameter.id].map((observation) => [
+        `${observation.stationId}-${observation.year}`,
+        observation,
+      ]),
+    ),
+  );
+}
+
+export function getParameterObservations(parameter: ParameterId = "tss"): Observation[] {
+  return OBSERVATIONS_BY_PARAMETER[parameter] ?? [];
+}
+
+export function getObservation(
+  stationId: string,
+  year: number,
+  parameter: ParameterId = "tss",
+): Observation | null {
+  return OBSERVATION_LOOKUPS.get(parameter)?.get(`${stationId}-${year}`) ?? null;
 }
 
 export function getStationById(id: string): Station | undefined {
@@ -141,9 +214,7 @@ export function filterObservations(options: {
     parameter = "tss",
   } = options;
 
-  if (parameter !== "tss") return [];
-
-  return OBSERVATIONS.filter((observation) => {
+  return getParameterObservations(parameter).filter((observation) => {
     if (river !== ALL_RIVERS && observation.river !== river) return false;
     if (year !== ALL_YEARS && observation.year !== year) return false;
     if (stationId && observation.stationId !== stationId) return false;
@@ -154,40 +225,77 @@ export function filterObservations(options: {
   });
 }
 
-export function getAvailableYears(river: RiverFilter): number[] {
-  if (river === ALL_RIVERS) {
-    return YEARS.filter((year) => TSS_RECORDS.some((record) => record.year === year));
-  }
+const BASE_YEARS = [2021, 2022, 2023, 2024, 2025];
+
+export const YEARS: number[] = Array.from(
+  new Set([
+    ...BASE_YEARS,
+    ...PARAMETERS.flatMap((parameter) =>
+      getRecordsForParameter(parameter.id).map((record) => record.year),
+    ),
+  ]),
+).sort((a, b) => a - b);
+
+export function getAvailableYears(
+  river: RiverFilter,
+  parameter: ParameterId = "tss",
+): number[] {
+  const records = getRecordsForParameter(parameter);
   return YEARS.filter((year) =>
-    TSS_RECORDS.some((record) => record.river === river && record.year === year),
+    records.some(
+      (record) =>
+        record.year === year &&
+        (river === ALL_RIVERS || record.river === river) &&
+        Object.keys(record.values).length > 0,
+    ),
   );
 }
 
-export function hasData(river: River, year: number): boolean {
-  return TSS_RECORDS.some((record) => record.river === river && record.year === year);
+export function hasData(
+  river: River,
+  year: number,
+  parameter: ParameterId = "tss",
+): boolean {
+  return getRecordsForParameter(parameter).some(
+    (record) =>
+      record.river === river && record.year === year && Object.keys(record.values).length > 0,
+  );
 }
 
-export function getAnnualRecord(river: River, year: number) {
-  return TSS_RECORDS.find((record) => record.river === river && record.year === year) ?? null;
+export function getAnnualRecord(
+  river: River,
+  year: number,
+  parameter: ParameterId = "tss",
+): AnnualRecord | null {
+  return (
+    getRecordsForParameter(parameter).find(
+      (record) => record.river === river && record.year === year,
+    ) ?? null
+  );
 }
 
-export function getStationYearRecords(river: River, year: number): StationYearRecord[] {
+export function getStationYearRecords(
+  river: River,
+  year: number,
+  parameter: ParameterId = "tss",
+): StationYearRecord[] {
   return STATIONS_BY_RIVER[river].map((station) => ({
     station,
     year,
-    observation: getObservation(station.id, year),
+    observation: getObservation(station.id, year, parameter),
   }));
 }
 
 export function getRecordsForSelection(
   river: RiverFilter,
   year: number,
+  parameter: ParameterId = "tss",
 ): StationYearRecord[] {
   const stations = river === ALL_RIVERS ? STATIONS : STATIONS_BY_RIVER[river];
   return stations.map((station) => ({
     station,
     year,
-    observation: getObservation(station.id, year),
+    observation: getObservation(station.id, year, parameter),
   }));
 }
 
@@ -234,30 +342,38 @@ export function summarize(observations: Observation[]): Summary {
 
 export const OVERALL_SUMMARY = summarize(OBSERVATIONS);
 
-export function getYearlyAverages(river: RiverFilter): {
+export function getYearlyAverages(
+  river: RiverFilter,
+  parameter: ParameterId = "tss",
+): {
   year: number;
   average: number | null;
   count: number;
 }[] {
+  const observations = getParameterObservations(parameter);
   return YEARS.map((year) => {
-    const observations = OBSERVATIONS.filter(
+    const matching = observations.filter(
       (observation) =>
         observation.year === year && (river === ALL_RIVERS || observation.river === river),
     );
     return {
       year,
-      count: observations.length,
+      count: matching.length,
       average:
-        observations.length === 0
+        matching.length === 0
           ? null
-          : observations.reduce((sum, observation) => sum + observation.recordedValue, 0) /
-            observations.length,
+          : matching.reduce((sum, observation) => sum + observation.recordedValue, 0) /
+            matching.length,
     };
   });
 }
 
-export function getStationPeaks(river: RiverFilter, limit = 5): Observation[] {
-  const observations = OBSERVATIONS.filter(
+export function getStationPeaks(
+  river: RiverFilter,
+  limit = 5,
+  parameter: ParameterId = "tss",
+): Observation[] {
+  const observations = getParameterObservations(parameter).filter(
     (observation) => river === ALL_RIVERS || observation.river === river,
   );
 
@@ -294,10 +410,11 @@ export function getStationSeries(
   stationId: string,
   fromYear: number,
   toYear: number,
+  parameter: ParameterId = "tss",
 ): { year: number; observation: Observation | null }[] {
   const result: { year: number; observation: Observation | null }[] = [];
   for (let year = fromYear; year <= toYear; year += 1) {
-    result.push({ year, observation: getObservation(stationId, year) });
+    result.push({ year, observation: getObservation(stationId, year, parameter) });
   }
   return result;
 }
@@ -306,13 +423,14 @@ export function getTrendInterpretation(
   stationId: string,
   fromYear: number,
   toYear: number,
+  parameter: ParameterId = "tss",
 ): {
   direction: "Declining" | "Rising" | "Stable" | "Insufficient data";
   first: Observation | null;
   last: Observation | null;
   changePercent: number | null;
 } {
-  const series = getStationSeries(stationId, fromYear, toYear)
+  const series = getStationSeries(stationId, fromYear, toYear, parameter)
     .map((point) => point.observation)
     .filter((observation): observation is Observation => observation !== null);
 
@@ -365,6 +483,7 @@ export interface OptimizationStationResult {
 export interface OptimizationScenario {
   river: River;
   year: number;
+  parameter: ParameterId;
   capacity: number;
   results: OptimizationStationResult[];
   summary: {
@@ -382,32 +501,73 @@ export interface OptimizationScenario {
 
 /**
  * Allocates a hypothetical correction capacity to minimize the largest
- * remaining normalized violation. The allocation level is found by binary
- * search so that every station at or above the level shares the available
- * correction capacity (water-filling).
+ * remaining normalized violation. For parameters requiring reductions the
+ * allocation levels high concentrations downward; for parameters requiring
+ * increases it levels low concentrations upward. Mixed-direction selections
+ * fall back to a proportional allocation.
  */
 export function buildOptimization(
   river: River,
   year: number,
   capacity: number,
+  parameterId: ParameterId = "tss",
 ): OptimizationScenario | null {
-  const observations = filterObservations({ river, year });
+  const observations = filterObservations({ river, year, parameter: parameterId });
   if (observations.length === 0) return null;
 
+  const parameter = getParameter(parameterId);
   const requiredTotal = observations.reduce(
     (sum, observation) => sum + observation.requiredCorrection,
     0,
   );
   const target = requiredTotal * (Math.max(0, Math.min(100, capacity)) / 100);
-  const maxValue = Math.max(...observations.map((observation) => observation.recordedValue));
+  const directions = new Set(
+    observations.filter((o) => o.requiredCorrection > 0).map((o) => o.correctionDirection),
+  );
+  const direction =
+    directions.size === 1 ? Array.from(directions)[0] : directions.size === 0 ? "None" : "Mixed";
 
-  let level = maxValue;
-  if (target > 0) {
+  const useIncrease =
+    direction === "Increase" ||
+    (direction === "Mixed" &&
+      observations.filter((o) => o.correctionDirection === "Increase").length >
+        observations.filter((o) => o.correctionDirection === "Decrease").length);
+
+  let level = 0;
+  const initialValues = observations.map((observation) => observation.recordedValue);
+
+  if (direction === "Mixed") {
+    // Proportional allocation across both directions.
+  } else if (useIncrease) {
+    const guideline = parameter.min ?? Math.min(...initialValues);
+    const lowest = Math.min(...initialValues);
     if (target >= requiredTotal) {
-      level = TSS_GUIDELINE;
+      level = guideline;
+    } else if (target > 0) {
+      let low = lowest;
+      let high = guideline;
+      for (let iteration = 0; iteration < 80; iteration += 1) {
+        const mid = (low + high) / 2;
+        const potential = observations.reduce(
+          (sum, observation) =>
+            sum + Math.max(0, mid - observation.recordedValue),
+          0,
+        );
+        if (potential < target) low = mid;
+        else high = mid;
+      }
+      level = (low + high) / 2;
     } else {
-      let low = TSS_GUIDELINE;
-      let high = maxValue;
+      level = lowest;
+    }
+  } else {
+    const guideline = parameter.max ?? Math.max(...initialValues);
+    const highest = Math.max(...initialValues);
+    if (target >= requiredTotal) {
+      level = guideline;
+    } else if (target > 0) {
+      let low = guideline;
+      let high = highest;
       for (let iteration = 0; iteration < 80; iteration += 1) {
         const mid = (low + high) / 2;
         const potential = observations.reduce(
@@ -418,19 +578,42 @@ export function buildOptimization(
         else high = mid;
       }
       level = (low + high) / 2;
+    } else {
+      level = highest;
     }
   }
 
   const results: OptimizationStationResult[] = observations
     .map((observation) => {
       const requiredCorrection = observation.requiredCorrection;
-      const allocatedReduction =
-        requiredCorrection === 0
-          ? 0
-          : Math.min(requiredCorrection, Math.max(0, observation.recordedValue - level));
-      const simulatedValue = observation.recordedValue - allocatedReduction;
-      const remainingNormalized = Math.max(0, simulatedValue - TSS_GUIDELINE) / TSS_GUIDELINE;
-      const simulatedCompliance = simulatedValue <= TSS_GUIDELINE + 1e-9 ? "Compliant" : "Noncompliant";
+      let allocatedReduction = 0;
+      if (direction === "Mixed") {
+        allocatedReduction =
+          requiredCorrection === 0
+            ? 0
+            : Math.min(requiredCorrection, (requiredCorrection * target) / requiredTotal);
+      } else if (useIncrease) {
+        allocatedReduction =
+          requiredCorrection === 0
+            ? 0
+            : Math.min(requiredCorrection, Math.max(0, level - observation.recordedValue));
+      } else {
+        allocatedReduction =
+          requiredCorrection === 0
+            ? 0
+            : Math.min(requiredCorrection, Math.max(0, observation.recordedValue - level));
+      }
+
+      const simulatedValue =
+        observation.correctionDirection === "Increase"
+          ? observation.recordedValue + allocatedReduction
+          : observation.recordedValue - allocatedReduction;
+      const calc = calculateWaterQuality(parameterId, simulatedValue);
+      const simulatedNormalized =
+        simulatedValue === observation.recordedValue
+          ? observation.normalizedViolation
+          : calc.normalized;
+      const reference = normalizationReference(parameter);
 
       return {
         stationId: observation.stationId,
@@ -440,15 +623,15 @@ export function buildOptimization(
         initialNormalized: observation.normalizedViolation,
         requiredCorrection,
         allocatedReduction,
-        allocatedNormalized: allocatedReduction / TSS_GUIDELINE,
+        allocatedNormalized: reference > 0 ? allocatedReduction / reference : 0,
         simulatedValue,
-        remainingValue: Math.max(0, simulatedValue - TSS_GUIDELINE),
-        remainingNormalized,
+        remainingValue: calc.violation,
+        remainingNormalized: simulatedNormalized,
         initialSeverity: observation.severity,
-        simulatedSeverity: getSeverity(remainingNormalized),
+        simulatedSeverity: getSeverity(simulatedNormalized),
         initialCompliance:
           observation.compliance === "Compliant" ? "Compliant" : "Noncompliant",
-        simulatedCompliance,
+        simulatedCompliance: simulatedNormalized > 0 ? "Noncompliant" : "Compliant",
       } satisfies OptimizationStationResult;
     })
     .sort((a, b) => a.stationNumber - b.stationNumber);
@@ -466,6 +649,7 @@ export function buildOptimization(
   return {
     river,
     year,
+    parameter: parameterId,
     capacity,
     results,
     summary: {
@@ -491,10 +675,11 @@ export function getOptimizationScenario(
   river: River,
   year: number,
   capacity: number,
+  parameter: ParameterId = "tss",
 ): OptimizationScenario | null {
-  const key = `${river}-${year}-${capacity}`;
+  const key = `${river}-${year}-${capacity}-${parameter}`;
   if (!optimizationCache.has(key)) {
-    optimizationCache.set(key, buildOptimization(river, year, capacity));
+    optimizationCache.set(key, buildOptimization(river, year, capacity, parameter));
   }
   return optimizationCache.get(key) ?? null;
 }
@@ -537,18 +722,22 @@ export function getConnectionSegments(river: RiverFilter): [Station, Station][] 
   });
 }
 
-export function getSuggestedActions(severity: Severity): string[] {
+export function getSuggestedActions(
+  severity: Severity,
+  parameter: Parameter = getParameter("tss"),
+): string[] {
+  const parameterName = parameter.name;
   switch (severity) {
     case "Very High":
     case "High":
       return [
-        "Investigate suspended sediment sources.",
-        "Assess soil erosion and surface runoff.",
+        `Investigate the source of the ${parameterName.toLowerCase()} deviation.`,
+        "Assess upstream inputs, runoff, and nearby land use.",
         "Conduct additional monitoring and prioritize the station for follow-up.",
       ];
     case "Moderate":
       return [
-        "Investigate potential sediment sources and surface runoff.",
+        `Investigate potential sources of the ${parameterName.toLowerCase()} deviation.`,
         "Continue periodic monitoring and verify the suspected source.",
       ];
     case "Low":
@@ -557,17 +746,18 @@ export function getSuggestedActions(severity: Severity): string[] {
         "Check for short-term disturbances such as runoff or upstream works.",
       ];
     case "Compliant":
-      return ["Continue periodic monitoring. No TSS correction is required for this record."];
+      return [
+        `Continue periodic monitoring. No ${parameter.short} correction is required for this record.`,
+      ];
     default:
       return ["No valid measurement is available for this station-year."];
   }
 }
 
 export const DATA_NOTES = [
-  "Kematu and Taplan 2022 data are unavailable in the supplied records and are never replaced with zero.",
-  "Taplan 2024 and Kematu 2025 values are provisional and require confirmation.",
-  "Taplan 2024 was calculated from January–November records using 1.5 mg/L for measurements reported below 3 mg/L.",
-  "Taplan 2025 covers July–December monitoring.",
+  "Missing or N/A workbook rows remain “No Available Data” and are never replaced with zero.",
+  "Taplan 2024, Kematu 2025, and other starred rows retain their provisional source flags.",
+  "Silway 2024 TSS was calculated from available records using the study's documented treatment.",
   "Missing data is displayed as “No Available Data,” not zero.",
   "Zero indicates compliance only when a valid measurement exists.",
   "Silway station coordinates remain pending confirmation; no estimated map pins are plotted.",
@@ -577,7 +767,7 @@ export const SYSTEM_RULES = [
   "All mathematical values are precomputed from the finalized research dataset.",
   "Normalized violation values remain visible throughout the main features.",
   "Station marker colors and severity rankings are based on normalized violations, not raw concentrations.",
-  "Normalized values are dimensionless and are kept separate from mg/L measurements.",
+  "Normalized values are dimensionless and are kept separate from measured units.",
   "Full numerical precision is retained in the data and rounded only for display.",
   "Changing a filter updates every corresponding result on the page.",
   "Missing measurements are never replaced with zero.",
@@ -637,6 +827,5 @@ export {
   RIVER_DETAILS,
   STATIONS,
   STATIONS_BY_RIVER,
-  YEARS,
 };
 export type { Observation, River, Severity, Station };

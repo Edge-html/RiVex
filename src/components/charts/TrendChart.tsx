@@ -18,7 +18,10 @@ interface YearlyAverage {
 
 interface TrendChartProps {
   data: YearlyAverage[];
-  guideline?: number;
+  guideline?: number | null;
+  guidelineLabel?: string;
+  unit?: string;
+  valueLabel?: string;
   height?: number;
   showGuidelineLabel?: boolean;
 }
@@ -26,6 +29,9 @@ interface TrendChartProps {
 export function TrendChart({
   data,
   guideline = 80,
+  guidelineLabel,
+  unit = "mg/L",
+  valueLabel = "Average TSS",
   height = 190,
   showGuidelineLabel = true,
 }: TrendChartProps) {
@@ -50,9 +56,9 @@ export function TrendChart({
         <Tooltip
           content={
             <ChartTooltip
-              unit="mg/L"
+              unit={unit}
               digits={2}
-              valueLabel="Average TSS"
+              valueLabel={valueLabel}
               extra={(payload) => (
                 <p className="text-[9.5px] text-slate-400">
                   {payload.count as number} observation{payload.count === 1 ? "" : "s"}
@@ -62,27 +68,29 @@ export function TrendChart({
           }
           cursor={{ stroke: "#2E78AE", strokeOpacity: 0.2, strokeWidth: 1 }}
         />
-        <ReferenceLine
-          y={guideline}
-          stroke="#E11D48"
-          strokeDasharray="5 4"
-          strokeWidth={1.2}
-          label={
-            showGuidelineLabel
-              ? {
-                  value: `Guideline ${guideline} mg/L`,
-                  position: "insideBottomRight",
-                  fill: "#be123c",
-                  fontSize: 9,
-                  fontWeight: 600,
-                }
-              : undefined
-          }
-        />
+        {guideline !== null && guideline !== undefined && (
+          <ReferenceLine
+            y={guideline}
+            stroke="#E11D48"
+            strokeDasharray="5 4"
+            strokeWidth={1.2}
+            label={
+              showGuidelineLabel
+                ? {
+                    value: guidelineLabel ?? `Guideline ${guideline} ${unit}`,
+                    position: "insideBottomRight",
+                    fill: "#be123c",
+                    fontSize: 9,
+                    fontWeight: 600,
+                  }
+                : undefined
+            }
+          />
+        )}
         <Line
           type="linear"
           dataKey="average"
-          name="Average TSS"
+          name={valueLabel}
           stroke="#2E78AE"
           strokeWidth={2.4}
           connectNulls={false}
