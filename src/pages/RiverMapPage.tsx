@@ -1,4 +1,4 @@
-Ôªøimport { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -54,8 +54,8 @@ function getParameterOptions() {
   return PARAMETERS.map((parameter) => ({
     value: parameter.id,
     label: isParameterAvailable(parameter.id)
-      ? `${parameter.short} ¬∑ ${parameter.name}`
-      : `${parameter.short} ¬∑ No data in this build`,
+      ? `${parameter.short} ∑ ${parameter.name}`
+      : `${parameter.short} ∑ No data in this build`,
     disabled: !isParameterAvailable(parameter.id),
   }));
 }
@@ -320,7 +320,7 @@ export function RiverMapPage() {
           <SelectField
             label="Parameter"
             value={parameter}
-            onChange={setParameter}
+            onChange={(v) => setParameter(v as ParameterId)}
             options={getParameterOptions()}
           />
           <SelectField
@@ -376,7 +376,7 @@ export function RiverMapPage() {
         </div>
         <p className="text-[10px] leading-relaxed text-slate-400">
           Display value changes marker labels only. Marker color and severity are always based on the
-          normalized violation. {RIVER_DETAILS.Taplan.label} connections run upstream T6 ‚Üí T1; other
+          normalized violation. {RIVER_DETAILS.Taplan.label} connections run upstream T6 ? T1; other
           river connections remain pending verification.
         </p>
       </section>
@@ -390,7 +390,7 @@ export function RiverMapPage() {
               </h2>
               <p className="mt-0.5 text-[10.5px] text-slate-500">
                 {river === ALL_RIVERS ? "Kematu, Taplan and Silway Rivers" : RIVER_DETAILS[river].municipality}{" "}
-                ¬∑ {year} ¬∑ TSS ¬∑ {DISPLAY_OPTIONS.find((option) => option.value === displayMode)?.label}
+                ∑ {year} ∑ TSS ∑ {DISPLAY_OPTIONS.find((option) => option.value === displayMode)?.label}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -435,7 +435,7 @@ export function RiverMapPage() {
                     <p className="font-display text-[12px] font-semibold text-ink">No matching stations</p>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
                       No stations match the selected compliance or severity filters. Reset the view or
-                      choose ‚ÄúAll Stations.‚Äù
+                      choose ìAll Stations.î
                     </p>
                     <button type="button" onClick={resetView} className="btn-secondary mt-2.5 h-7 px-2 py-0 text-[10px]">
                       <RotateCcw className="h-3 w-3" /> Reset filters
@@ -484,7 +484,7 @@ export function RiverMapPage() {
             </div>
             <p className="mt-1 text-[9px] text-slate-400">
               {visibleStations.length} station{visibleStations.length === 1 ? "" : "s"} in the current
-              filter ¬∑ {observations.length} TSS observation{observations.length === 1 ? "" : "s"} in{" "}
+              filter ∑ {observations.length} TSS observation{observations.length === 1 ? "" : "s"} in{" "}
               {year}. Click any station to inspect its full result.
             </p>
           </div>
@@ -570,8 +570,8 @@ export function RiverMapPage() {
                 })}
               </div>
               <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[9px] leading-relaxed text-slate-400">
-                Marker color reflects TSS severity for {year}. Missing records are shown as ‚ÄúNo
-                Available Data,‚Äù never zero.
+                Marker color reflects TSS severity for {year}. Missing records are shown as ìNo
+                Available Data,î never zero.
               </div>
             </div>
           )}
@@ -581,10 +581,10 @@ export function RiverMapPage() {
       <Modal
         open={parametersOpen && Boolean(selectedStation)}
         onClose={() => setParametersOpen(false)}
-        title={selectedStation ? `${selectedStation.id} ¬∑ all parameters` : "All parameters"}
+        title={selectedStation ? `${selectedStation.id} ∑ all parameters` : "All parameters"}
         subtitle={
           selectedStation
-            ? `${selectedStation.river} River ¬∑ ${year} monitoring record`
+            ? `${selectedStation.river} River ∑ ${year} monitoring record`
             : undefined
         }
       >
@@ -629,7 +629,7 @@ export function RiverMapPage() {
                       <td className="text-right font-semibold tabular-nums text-slate-700">
                         {isTss && selectedObservation
                           ? `${formatNumber(selectedObservation.recordedValue, 3)} ${entry.unit}`
-                          : "‚Äî"}
+                          : "ó"}
                       </td>
                     </tr>
                   );
@@ -640,7 +640,7 @@ export function RiverMapPage() {
           <div className="mt-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3 py-2.5 text-[10px] leading-relaxed text-slate-500">
             Only TSS has a finalized dataset in this implementation. The remaining parameters follow
             the same data model and will be populated from the finalized Chapter III results. Values
-            shown here are historical monitoring results ‚Äî not real-time measurements.
+            shown here are historical monitoring results ó not real-time measurements.
           </div>
         </div>
       </Modal>
