@@ -213,7 +213,7 @@ export function SearchBox({ className, autoFocus, onNavigate, id }: SearchBoxPro
               <div className="px-3 py-8 text-center">
                 <p className="text-[12.5px] font-semibold text-slate-600">No matching records</p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Try a station ID such as K2, a river name, or TSS.
+                  Try a station ID such as K2, a river name, or a parameter.
                 </p>
               </div>
             )}

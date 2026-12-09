@@ -364,7 +364,7 @@ export function Dashboard() {
               observations={mapObservations}
               river={river}
               mini
-              showLegend={false}
+              showLegend
               showValues={false}
               flyToSelected={false}
               mapType="standard"
@@ -377,10 +377,7 @@ export function Dashboard() {
             />
             <div className="mt-2.5 flex items-start justify-between gap-3">
               <p className="text-[9.5px] leading-relaxed text-slate-400">
-                {mapStations.length} of {totalStations} stations plotted ·{" "}
-                {river === "Silway"
-                  ? "Silway coordinates are pending verification."
-                  : "Silway stations are not plotted until coordinates are verified."}
+                {mapStations.length} of {totalStations} stations plotted · verified coordinates
               </p>
               <span className="shrink-0 rounded-md bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-semibold text-brand-600">
                 {mapYear}

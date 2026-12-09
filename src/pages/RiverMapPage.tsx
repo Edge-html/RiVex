@@ -54,8 +54,8 @@ function getParameterOptions() {
   return PARAMETERS.map((parameter) => ({
     value: parameter.id,
     label: isParameterAvailable(parameter.id)
-      ? `${parameter.short} ∑ ${parameter.name}`
-      : `${parameter.short} ∑ No data in this build`,
+      ? `${parameter.short} ¬∑ ${parameter.name}`
+      : `${parameter.short} ¬∑ No data in this build`,
     disabled: !isParameterAvailable(parameter.id),
   }));
 }
@@ -289,7 +289,7 @@ export function RiverMapPage() {
   const yearOptions = [...YEARS].reverse().map((value) => ({
     value: String(value),
     label: String(value),
-    disabled: !getAvailableYears(river).includes(value),
+    disabled: !getAvailableYears(river, parameter).includes(value),
   }));
 
   return (
@@ -320,7 +320,7 @@ export function RiverMapPage() {
           <SelectField
             label="Parameter"
             value={parameter}
-            onChange={(v) => setParameter(v as ParameterId)}
+            onChange={handleParameterChange}
             options={getParameterOptions()}
           />
           <SelectField
@@ -376,8 +376,8 @@ export function RiverMapPage() {
         </div>
         <p className="text-[10px] leading-relaxed text-slate-400">
           Display value changes marker labels only. Marker color and severity are always based on the
-          normalized violation. {RIVER_DETAILS.Taplan.label} connections run upstream T6 ? T1; other
-          river connections remain pending verification.
+          normalized violation. Taplan connections run upstream T6 ‚Üí T1; Kematu connections follow
+          K6 ‚Üí K1. Silway connections remain unverified.
         </p>
       </section>
 
@@ -390,7 +390,7 @@ export function RiverMapPage() {
               </h2>
               <p className="mt-0.5 text-[10.5px] text-slate-500">
                 {river === ALL_RIVERS ? "Kematu, Taplan and Silway Rivers" : RIVER_DETAILS[river].municipality}{" "}
-                ∑ {year} ∑ TSS ∑ {DISPLAY_OPTIONS.find((option) => option.value === displayMode)?.label}
+                ¬∑ {year} ¬∑ {activeParameter.short} ¬∑ {DISPLAY_OPTIONS.find((option) => option.value === displayMode)?.label}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -420,13 +420,6 @@ export function RiverMapPage() {
               className="h-[420px] sm:h-[500px] xl:h-[596px]"
             />
 
-            {river === "Silway" && (
-              <div className="pointer-events-none absolute left-1/2 top-3 z-[600] w-[min(420px,calc(100%-100px))] -translate-x-1/2 rounded-lg border border-amber-200 bg-amber-50/95 px-3 py-2 text-[10px] leading-relaxed text-amber-800 shadow-sm backdrop-blur">
-                Silway River station coordinates are pending verification. The six records remain
-                available in the station directory, but no estimated map pins are plotted.
-              </div>
-            )}
-
             {visibleStations.length === 0 && (
               <div className="absolute inset-0 z-[550] grid place-items-center bg-white/60 backdrop-blur-[2px]">
                 <div className="mx-4 flex max-w-sm items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 shadow-card">
@@ -435,7 +428,7 @@ export function RiverMapPage() {
                     <p className="font-display text-[12px] font-semibold text-ink">No matching stations</p>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
                       No stations match the selected compliance or severity filters. Reset the view or
-                      choose ìAll Stations.î
+                      choose ‚ÄúAll Stations.‚Äù
                     </p>
                     <button type="button" onClick={resetView} className="btn-secondary mt-2.5 h-7 px-2 py-0 text-[10px]">
                       <RotateCcw className="h-3 w-3" /> Reset filters
@@ -484,7 +477,7 @@ export function RiverMapPage() {
             </div>
             <p className="mt-1 text-[9px] text-slate-400">
               {visibleStations.length} station{visibleStations.length === 1 ? "" : "s"} in the current
-              filter ∑ {observations.length} TSS observation{observations.length === 1 ? "" : "s"} in{" "}
+              filter ¬∑ {observations.length} {activeParameter.short} observation{observations.length === 1 ? "" : "s"} in{" "}
               {year}. Click any station to inspect its full result.
             </p>
           </div>
@@ -570,8 +563,8 @@ export function RiverMapPage() {
                 })}
               </div>
               <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[9px] leading-relaxed text-slate-400">
-                Marker color reflects TSS severity for {year}. Missing records are shown as ìNo
-                Available Data,î never zero.
+                Marker color reflects {activeParameter.short} severity for {year}. Missing records are shown as ‚ÄúNo
+                Available Data,‚Äù never zero.
               </div>
             </div>
           )}
@@ -581,10 +574,10 @@ export function RiverMapPage() {
       <Modal
         open={parametersOpen && Boolean(selectedStation)}
         onClose={() => setParametersOpen(false)}
-        title={selectedStation ? `${selectedStation.id} ∑ all parameters` : "All parameters"}
+        title={selectedStation ? `${selectedStation.id} ¬∑ all parameters` : "All parameters"}
         subtitle={
           selectedStation
-            ? `${selectedStation.river} River ∑ ${year} monitoring record`
+            ? `${selectedStation.river} River ¬∑ ${year} monitoring record`
             : undefined
         }
       >
@@ -601,7 +594,9 @@ export function RiverMapPage() {
               </thead>
               <tbody>
                 {PARAMETERS.map((entry) => {
-                  const isTss = entry.id === "tss";
+                  const observation = selectedStation
+                    ? getObservation(selectedStation.id, year, entry.id)
+                    : null;
                   return (
                     <tr key={entry.id}>
                       <td>
@@ -618,8 +613,8 @@ export function RiverMapPage() {
                         {entry.guidelineLabel}
                       </td>
                       <td>
-                        {isTss && selectedObservation ? (
-                          <SeverityBadge severity={selectedObservation.severity} />
+                        {observation ? (
+                          <SeverityBadge severity={observation.severity} />
                         ) : (
                           <span className="badge bg-slate-100 text-slate-500 ring-slate-200">
                             No available data
@@ -627,9 +622,9 @@ export function RiverMapPage() {
                         )}
                       </td>
                       <td className="text-right font-semibold tabular-nums text-slate-700">
-                        {isTss && selectedObservation
-                          ? `${formatNumber(selectedObservation.recordedValue, 3)} ${entry.unit}`
-                          : "ó"}
+                        {observation
+                          ? `${formatNumber(observation.recordedValue, 3)} ${entry.unit}`
+                          : "‚Äî"}
                       </td>
                     </tr>
                   );
@@ -638,9 +633,8 @@ export function RiverMapPage() {
             </table>
           </div>
           <div className="mt-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3 py-2.5 text-[10px] leading-relaxed text-slate-500">
-            Only TSS has a finalized dataset in this implementation. The remaining parameters follow
-            the same data model and will be populated from the finalized Chapter III results. Values
-            shown here are historical monitoring results ó not real-time measurements.
+            All six workbook parameters now carry recorded values, precomputed corrections, and normalized
+            violations. Values shown here are historical monitoring results ‚Äî not real-time measurements.
           </div>
         </div>
       </Modal>

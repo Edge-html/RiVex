@@ -33,7 +33,6 @@ import {
   SEVERITY_HEX,
   SEVERITY_ORDER,
   SYSTEM_RULES,
-  TSS_GUIDELINE,
 } from "../data";
 import { classNames } from "../lib/format";
 
@@ -132,10 +131,10 @@ export function About() {
             <FlaskConical className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">Parameter</p>
-            <p className="mt-0.5 font-display text-[12.5px] font-semibold text-ink">Total Suspended Solids</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">Parameters</p>
+            <p className="mt-0.5 font-display text-[12.5px] font-semibold text-ink">Six monitored parameters</p>
             <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
-              TSS · guideline {TSS_GUIDELINE} mg/L · finalized dataset
+              DO, BOD, pH, temperature, nitrate and phosphate · finalized workbook dataset
             </p>
           </div>
         </div>
@@ -264,13 +263,13 @@ export function About() {
         >
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center">
             <p className="font-mono text-[11.5px] font-semibold text-ink">
-              NV = max(0, (recorded − {TSS_GUIDELINE}) / {TSS_GUIDELINE})
+              NV = max(0, deviation ÷ normalization reference)
             </p>
           </div>
           <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
             A normalized violation of 0 means the adopted guideline is met. A value of 1.000 means the
-            recorded concentration is double the guideline. Normalized values are dimensionless and are
-            never shown as mg/L.
+            deviation equals the parameter&apos;s normalization reference. Normalized values are
+            dimensionless and are never shown in measured units.
           </p>
         </SectionCard>
 
@@ -281,8 +280,8 @@ export function About() {
         >
           <p className="text-[11px] leading-relaxed text-slate-500">
             Monitoring stations are represented as nodes and verified river connections as edges. Taplan
-            follows T6 → T5 → T4 → T3 → T2 → T1. Kematu and Silway connections remain unverified, so no
-            inferred edges are drawn.
+            follows T6 → T5 → T4 → T3 → T2 → T1, and Kematu lines follow the mapped Sapali channel.
+            Silway pins use verified coordinates, with no inferred connections drawn.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {["T6", "T5", "T4", "T3", "T2", "T1"].map((station) => (
