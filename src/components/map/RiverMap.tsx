@@ -8,7 +8,7 @@ import {
   type RiverFilter,
 } from "../../data";
 import { classNames, formatNormalized, formatNumber } from "../../lib/format";
-import { KEMATU_RIVER_PATH, TAPLAN_RIVER_PATH } from "../../data/riverPaths";
+import { KEMATU_RIVER_PATH, TAPLAN_RIVER_PATH, SILWAY_RIVER_PATH } from "../../data/riverPaths";
 
 export type MapType = "standard" | "satellite" | "network";
 export type MapValueMode = "normalized" | "recorded" | "correction";
@@ -94,6 +94,7 @@ function buildMarkerIcon(
 const RIVER_PATHS: Partial<Record<Station["river"], [number, number][]>> = {
   Taplan: TAPLAN_RIVER_PATH,
   Kematu: KEMATU_RIVER_PATH,
+  Silway: SILWAY_RIVER_PATH,
 };
 
 /** Stations slightly off the mapped centerline still snap to the river. */

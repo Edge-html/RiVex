@@ -760,7 +760,6 @@ export const DATA_NOTES = [
   "Silway 2024 TSS was calculated from available records using the study's documented treatment.",
   "Missing data is displayed as “No Available Data,” not zero.",
   "Zero indicates compliance only when a valid measurement exists.",
-  "Silway station coordinates remain pending confirmation; no estimated map pins are plotted.",
 ];
 
 export const SYSTEM_RULES = [

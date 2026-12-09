@@ -127,9 +127,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 1 (S1)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.10461,
+    longitude: 125.16584,
+    coordinatesVerified: true,
   },
   {
     id: "S2",
@@ -137,9 +137,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 2 (S2)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.10982,
+    longitude: 125.16230,
+    coordinatesVerified: true,
   },
   {
     id: "S3",
@@ -147,9 +147,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 3 (S3)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.10963,
+    longitude: 125.16005,
+    coordinatesVerified: true,
   },
   {
     id: "S4",
@@ -157,9 +157,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 4 (S4)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.11120,
+    longitude: 125.14868,
+    coordinatesVerified: true,
   },
   {
     id: "S5",
@@ -167,9 +167,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 5 (S5)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.11906,
+    longitude: 125.15578,
+    coordinatesVerified: true,
   },
   {
     id: "S6",
@@ -177,9 +177,9 @@ export const STATIONS: Station[] = [
     river: "Silway",
     location: "Station 6 (S6)",
     municipality: "South Cotabato / General Santos City",
-    latitude: null,
-    longitude: null,
-    coordinatesVerified: false,
+    latitude: 6.14206,
+    longitude: 125.14236,
+    coordinatesVerified: true,
   },
 ];
 
@@ -203,7 +203,7 @@ export const RIVER_DETAILS: Record<
     label: "Silway River",
     municipality: "South Cotabato & General Santos City",
     description:
-      "A 6-station monitoring network with historical records. Original station coordinates remain pending confirmation, so no map pins are plotted.",
+      "A 6-station monitoring network with historical records and verified coordinates.",
   },
 };
 
